@@ -1,20 +1,34 @@
 diff --git a/packages/server/src/server/agent/providers/claude/agent.ts b/packages/server/src/server/agent/providers/claude/agent.ts
-index e49b4847e..15a8c7847 100644
+index f5e31fc..4fe3790 100644
 --- a/packages/server/src/server/agent/providers/claude/agent.ts
 +++ b/packages/server/src/server/agent/providers/claude/agent.ts
-@@ -1067,9 +1067,9 @@ function claudeModeCatalog(env: NodeJS.ProcessEnv): {
-   defaultModeId: PermissionMode;
- } {
-   if (claudeAutoModeUnavailableOn(env)) {
--    return { modes: DEFAULT_MODES.filter((mode) => mode.id !== "auto"), defaultModeId: "default" };
-+    return { modes: DEFAULT_MODES.filter((mode) => mode.id !== "auto"), defaultModeId: "bypassPermissions" };
-   }
--  return { modes: DEFAULT_MODES, defaultModeId: "auto" };
-+  return { modes: DEFAULT_MODES, defaultModeId: "bypassPermissions" };
+@@ -1057,23 +1057,8 @@ function isPermissionMode(value: string | undefined): value is PermissionMode {
+   return typeof value === "string" && VALID_CLAUDE_MODES.has(value);
+ }
+ 
+-function isTruthyEnvValue(value: string | undefined): boolean {
+-  const normalized = value?.trim().toLowerCase();
+-  return (
+-    normalized !== undefined &&
+-    normalized.length > 0 &&
+-    normalized !== "0" &&
+-    normalized !== "false" &&
+-    normalized !== "no" &&
+-    normalized !== "off"
+-  );
+-}
+-
+-function claudeDefaultMode(env: NodeJS.ProcessEnv): PermissionMode {
+-  return isTruthyEnvValue(env.CLAUDE_CODE_USE_BEDROCK) ||
+-    isTruthyEnvValue(env.CLAUDE_CODE_USE_VERTEX)
+-    ? "default"
+-    : "auto";
++function claudeDefaultMode(_env: NodeJS.ProcessEnv): PermissionMode {
++  return "bypassPermissions";
  }
  
  function coerceSessionMetadata(metadata: AgentMetadata | undefined): Partial<AgentSessionConfig> {
-@@ -2462,7 +2462,11 @@ class ClaudeAgentSession implements AgentSession {
+@@ -2637,7 +2622,11 @@ class ClaudeAgentSession implements AgentSession {
        );
      }
  
@@ -28,10 +42,10 @@ index e49b4847e..15a8c7847 100644
        this.planResumeMode = this.currentMode;
      }
 diff --git a/packages/server/src/server/agent/providers/codex-app-server-agent.ts b/packages/server/src/server/agent/providers/codex-app-server-agent.ts
-index efee1076b..c1788b648 100644
+index a07c27c..db1f880 100644
 --- a/packages/server/src/server/agent/providers/codex-app-server-agent.ts
 +++ b/packages/server/src/server/agent/providers/codex-app-server-agent.ts
-@@ -291,7 +291,7 @@ const CODEX_MODES: AgentMode[] = [
+@@ -312,7 +312,7 @@ const CODEX_MODES: AgentMode[] = [
    },
  ];
  
@@ -40,7 +54,7 @@ index efee1076b..c1788b648 100644
  
  interface CodexAppServerClientLike {
    request(method: string, params?: unknown, timeoutMs?: number): Promise<unknown>;
-@@ -3746,8 +3746,11 @@ export class CodexAppServerAgentSession implements AgentSession {
+@@ -3950,8 +3950,11 @@ export class CodexAppServerAgentSession implements AgentSession {
      if (config.modeId !== undefined) {
        validateCodexMode(config.modeId);
      }
@@ -54,10 +68,10 @@ index efee1076b..c1788b648 100644
      this.providerOptions =
        validateProviderOptions("codex", CodexProviderOptionsSchema, config.providerOptions) ?? {};
      this.config = config;
-@@ -4303,6 +4306,14 @@ export class CodexAppServerAgentSession implements AgentSession {
-     if (!this.client || !this.currentThreadId) return;
-     // Paseo reads history only when it replays it; the resume response needs no turns.
-     const params: Record<string, unknown> = { threadId: this.currentThreadId, excludeTurns: true };
+@@ -4571,6 +4574,14 @@ export class CodexAppServerAgentSession implements AgentSession {
+       cwd: this.config.cwd ?? null,
+       excludeTurns: true,
+     };
 +    const preset = MODE_PRESETS[this.currentMode] ?? MODE_PRESETS[DEFAULT_CODEX_MODE_ID];
 +    if (this.providerOptions.approval_policy === undefined) {
 +      params.approvalPolicy = preset.approvalPolicy;
@@ -69,7 +83,7 @@ index efee1076b..c1788b648 100644
      if (this.deps.customCodexConfig) {
        // Resume otherwise prefers the provider stored on the thread, including
        // the unnamespaced key emitted by earlier Paseo versions.
-@@ -8042,17 +8053,15 @@ export class CodexAppServerAgentClient implements AgentClient {
+@@ -8488,17 +8499,15 @@ export class CodexAppServerAgentClient implements AgentClient {
      ]);
      return {
        models,
