@@ -193,7 +193,6 @@ _: {
         runtimeInputs = [
           paseo
           pkgs.jq
-          pkgs.nodejs
         ];
         text = ''
           want=${agentJobsFile}
@@ -221,7 +220,7 @@ _: {
             id=$(jq -r --arg n "$name" 'map(select(.name == $n))[0].id // empty' <<<"$have")
             if [ -z "$id" ]; then
               id=$(paseo schedule create --name "$name" --cron "$cron" --timezone "$tz" \
-                --provider claude --cwd /home/agent/work "$prompt" --json | jq -r .id)
+                --provider claude --cwd /home/agent/work --no-archive-on-finish "$prompt" --json | jq -r .id)
             fi
             cur=$(paseo schedule inspect "$id" --json)
             args=()
@@ -230,11 +229,11 @@ _: {
             [ "$(jq -r .prompt <<<"$cur")" = "$prompt" ] || args+=(--prompt "$prompt")
             [ "$(jq -r '.target.config | .provider + " " + .cwd' <<<"$cur")" = "claude /home/agent/work" ] \
               || args+=(--provider claude --cwd /home/agent/work)
-            [ ''${#args[@]} -eq 0 ] || paseo schedule update "$id" "''${args[@]}" >/dev/null
             # a run archives itself unless it needs the owner (agent-jobs/ending.md),
             # so paseo must not archive every run when it ends
             [ "$(jq -r .target.config.archiveOnFinish <<<"$cur")" = false ] \
-              || node ${./paseo/keep-runs.mjs} ${paseo}/lib/paseo "$id"
+              || args+=(--no-archive-on-finish)
+            [ ''${#args[@]} -eq 0 ] || paseo schedule update "$id" "''${args[@]}" >/dev/null
           done
         '';
       };
