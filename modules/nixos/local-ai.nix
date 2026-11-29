@@ -24,18 +24,8 @@ _: {
           ./paseo/cli-notify.patch
           # TODO: drop when getpaseo/paseo#7193 is in the packaged Paseo
           ./paseo/usage-limit-resume.patch
-          # a limit-fallback profile (Claude API credits) while a provider is at its limit
-          ./paseo/limit-fallback.patch
         ];
       });
-      claudeApiCredits = pkgs.writeShellApplication {
-        name = "claude-api-credits";
-        runtimeInputs = [ pkgs.coreutils ];
-        text = builtins.readFile ./paseo/claude-api-credits.sh;
-      };
-      paseoContinueOnCredits = pkgs.writeShellScriptBin "paseo-continue-on-credits" ''
-        exec ${lib.getExe pkgs.nodejs} ${./paseo/continue-on-credits.mjs} ${paseo}/lib/paseo "$@"
-      '';
       models = "/srv/models";
       llamaServer = lib.getExe' pkgs.llama-cpp-vulkan "llama-server";
       swapUrl = "http://127.0.0.1:${toString config.services.llama-swap.port}";
@@ -77,27 +67,6 @@ _: {
           agents.providers = {
             # the same binaries the other agent units run
             claude.command = [ (lib.getExe pkgs.claude-code) ];
-            claude-api-credits = {
-              extends = "claude";
-              label = "Claude — API credits";
-              description = "Use the included Console credits, separately from subscription usage";
-              # Paseo patch limit-fallback.patch: used while the subscription is at
-              # its limit, and its spend tracked against the plan's monthly credit
-              limitFallback = true;
-              creditBudget = {
-                monthlyUsd = 100;
-                # credits renew a day after the plan's billing date (owner, 2026-11-01)
-                cycleDay = 2;
-              };
-              # Read only in the child process: no key in the Nix store or
-              # Paseo's configuration, and no fallback to subscription login.
-              command = [
-                (lib.getExe claudeApiCredits)
-                (lib.getExe pkgs.claude-code)
-                # The service VM test has no sops module or host key.
-                (config.sops.secrets.claude_api_key.path or "/run/secrets/claude_api_key")
-              ];
-            };
             codex.command = [ (lib.getExe pkgs.codex) ];
             # the local model in Pi: four tools and a ~1.5K-token system prompt,
             # where Codex's ~10-25K re-prefilled on every cold start (trial
@@ -346,11 +315,13 @@ _: {
           mkdir -p -m 700 /home/agent/.paseo
           [ -s "$f" ] || echo '{}' > "$f"
           # the merge keeps old keys; local-pi is wholly the repo's, so a key
-          # removed from it here also goes from the live config
+          # removed from it here also goes from the live config. The API-credit
+          # profile was removed (2026-11-29): delete it, not only disable it
           ${lib.getExe pkgs.jq} -s '
             .[1].agents.providers."local-pi" as $local
             | (.[0] * .[1])
             | .agents.providers."local-pi" = $local
+            | del(.agents.providers."claude-api-credits")
           ' "$f" ${paseoManaged} > "$f.tmp"
           # the password hash, from a paseo-password-hash credential the host
           # loads from sops
@@ -414,7 +385,6 @@ _: {
           ];
           text = builtins.readFile ./paseo/job-done.sh;
         })
-        paseoContinueOnCredits
       ];
 
       # the scheduled jobs live in the daemon, so each run shows in the app;
