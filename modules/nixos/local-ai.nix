@@ -312,13 +312,15 @@ _: {
           mkdir -p -m 700 /home/agent/.paseo
           [ -s "$f" ] || echo '{}' > "$f"
           # the merge keeps old keys; local-pi is wholly the repo's, so a key
-          # removed from it here also goes from the live config. The API-credit
-          # profile was removed (2026-11-29): delete it, not only disable it
+          # removed from it here also goes from the live config. Gone with the
+          # patches that added them (2026-11-29): the API-credit profile, and
+          # GPT-Live's voice keys, which Paseo's strict config would refuse
           ${lib.getExe pkgs.jq} -s '
             .[1].agents.providers."local-pi" as $local
             | (.[0] * .[1])
             | .agents.providers."local-pi" = $local
             | del(.agents.providers."claude-api-credits")
+            | del(.features.voiceMode.idleCloseSeconds, .features.voiceMode.liveVoice, .features.voiceMode.whileAgentWorks)
           ' "$f" ${paseoManaged} > "$f.tmp"
           # the password hash, from a paseo-password-hash credential the host
           # loads from sops
