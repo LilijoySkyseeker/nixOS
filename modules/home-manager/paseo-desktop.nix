@@ -17,15 +17,7 @@ _: {
       );
     in
     {
-      # the daemon's patch, for its limit callout in the UI
-      home.packages = [
-        (pkgs-unstable.paseo-desktop.overrideAttrs (old: {
-          patches = (old.patches or [ ]) ++ [
-            # TODO: drop when getpaseo/paseo#7193 is in the packaged Paseo
-            ../nixos/paseo/usage-limit-resume.patch
-          ];
-        }))
-      ];
+      home.packages = [ pkgs-unstable.paseo-desktop ];
 
       # every write goes through `run` to keep dry-run side-effect free
       home.activation.paseoDesktopSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''

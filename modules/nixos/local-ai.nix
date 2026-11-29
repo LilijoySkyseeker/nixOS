@@ -22,8 +22,6 @@ _: {
           ./paseo/default-permissions.patch
           # TODO: drop when https://github.com/getpaseo/paseo/issues/3248 is fixed
           ./paseo/cli-notify.patch
-          # TODO: drop when getpaseo/paseo#7193 is in the packaged Paseo
-          ./paseo/usage-limit-resume.patch
         ];
       });
       models = "/srv/models";
@@ -404,11 +402,11 @@ _: {
         };
       };
 
-      # sends "continue" to a Codex agent stopped on a usage limit once its quota is
-      # back; Claude agents resume in the daemon (usage-limit-resume.patch)
-      # TODO: drop when Paseo resumes Codex agents after a usage limit itself
+      # sends "continue" to a Claude or Codex agent stopped on a usage limit once its
+      # quota is back
+      # TODO: drop when Paseo resumes agents after a usage limit itself
       systemd.services.paseo-resume = {
-        description = "Resume Paseo Codex agents after their usage limit resets";
+        description = "Resume Paseo agents after their usage limit resets";
         # multi-user.target, so activation starts it while paseo is already running
         wantedBy = [ "multi-user.target" ];
         after = [ "paseo.service" ];

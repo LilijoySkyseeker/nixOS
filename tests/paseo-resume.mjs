@@ -2,13 +2,24 @@
 import assert from 'node:assert/strict';
 const { limitHit, quotaBack, poll, PROMPT } = await import(process.argv[2]);
 const codex = 'You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at 5:13 PM.';
+// as claude code words them (its transcripts, 2.1.303 to 2.1.322)
+const claude = [
+  "You've hit your 5-hour limit · resets 8:30pm (America/Los_Angeles)",
+  "You've hit your session limit · resets 2:40pm (America/Los_Angeles)",
+  "You've hit your weekly limit · resets Dec 4, 4pm (America/Los_Angeles)",
+];
 const limited = (id) => ({ id, provider: 'codex', status: 'error', lastError: codex });
 
 assert.equal(limitHit(limited('a')), codex);
+for (const text of claude) {
+  assert.equal(limitHit({ provider: 'claude', status: 'error', lastError: text }), text);
+}
 assert.equal(limitHit({ provider: 'codex', status: 'error', lastError: 'Overloaded' }), null);
+assert.equal(limitHit({ provider: 'claude', status: 'error', lastError: 'API Error: 500' }), null);
+// already continued, or the model only quoting it
 assert.equal(limitHit({ provider: 'codex', status: 'idle', lastError: codex }), null);
-// claude limits are the daemon's (usage-limit-resume.patch)
-assert.equal(limitHit({ provider: 'claude', status: 'error', lastError: codex }), null);
+assert.equal(limitHit({ provider: 'claude', status: 'idle', lastError: claude[0] }), null);
+assert.equal(limitHit({ provider: 'claude', status: 'error', lastError: `Error: ${claude[0]}` }), null);
 
 const report = (...windows) => ({ fetchedAt: '2026-10-26T02:38:03Z', report: { status: 'available', windows } });
 const w = (usedPct, summary = true) => ({ id: 'w', summary, usedPct });

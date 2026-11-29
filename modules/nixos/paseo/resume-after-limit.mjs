@@ -1,20 +1,19 @@
-// paseo-resume: continue a Codex agent whose turn stopped on a usage limit, once a
-// fresh usage report for its account shows the quota back. Claude chats resume in
-// the daemon itself (usage-limit-resume.patch), from the exact reset Claude reports.
+// paseo-resume: continue a Claude or Codex agent whose turn stopped on a usage limit,
+// once a fresh usage report for its account shows the quota back.
 // usage: node resume-after-limit.mjs <paseo package>
 import { pathToFileURL } from 'node:url';
 
 const POLL_MS = 5 * 60_000;
 export const PROMPT = 'Your usage limit has reset. Continue where you left off.';
 
-// codex's turn error: "You’ve hit your usage limit. Upgrade to Pro (…) or try again at 5:13 PM."
-const CODEX_LIMIT = /^You['’]ve hit your [\w ]*limit\b/;
+// the turn error Paseo keeps for either provider (claude's since getpaseo/paseo#8480):
+// codex "You’ve hit your usage limit. Upgrade to Pro (…) or try again at 5:13 PM."
+// claude "You've hit your 5-hour limit · resets 8:30pm (America/Los_Angeles)"
+const LIMIT = /^You['’]ve hit your [\w -]*limit\b/;
 
-// the limit a codex agent stopped on, or null
+// the limit an agent stopped on, or null
 export function limitHit(agent) {
-  return agent.provider === 'codex' && agent.status === 'error' && CODEX_LIMIT.test(agent.lastError ?? '')
-    ? agent.lastError
-    : null;
+  return agent.status === 'error' && LIMIT.test(agent.lastError ?? '') ? agent.lastError : null;
 }
 
 // every summary window of the agent's account (5h, weekly) is under 100% again
