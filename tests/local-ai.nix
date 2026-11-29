@@ -109,13 +109,17 @@ pkgs.testers.runNixOSTest {
           # stale one
           want = machine.succeed("cat /etc/paseo-test-hash").strip()
           assert machine.succeed("jq -r .daemon.auth.password /home/agent/.paseo/config.json").strip() == want, cfg
-          machine.succeed("""jq '.daemon.auth.password = "x" | .agents.providers.opencode.enabled = true | .agents.providers.antigravity.enabled = true | .agents.providers."local-pi".env.STALE = "1" | .agents.providers."local-codex".enabled = true' /home/agent/.paseo/config.json > /tmp/c && install -o agent -g agent -m 600 /tmp/c /home/agent/.paseo/config.json""")
+          machine.succeed("""jq '.daemon.auth.password = "x" | .agents.providers.opencode.enabled = true | .agents.providers.antigravity.enabled = true | .agents.providers."local-pi".env.STALE = "1" | .agents.providers."local-codex".enabled = true | .agents.providers."claude-api-credits" = {extends: "claude", limitFallback: true} | .features.voiceMode = {enabled: true, liveVoice: "marin", idleCloseSeconds: 30, whileAgentWorks: "reopen"}' /home/agent/.paseo/config.json > /tmp/c && install -o agent -g agent -m 600 /tmp/c /home/agent/.paseo/config.json""")
           machine.succeed("systemctl restart paseo-agent-config")
           assert machine.succeed("jq -r .daemon.auth.password /home/agent/.paseo/config.json").strip() == want
           for p in ["opencode", "antigravity", "local-codex"]:
               assert machine.succeed(f"""jq -r '.agents.providers."{p}".enabled' /home/agent/.paseo/config.json""").strip() == "false", p
           # a key the repo dropped from local-pi goes from the live config too
           assert machine.succeed("""jq -r '.agents.providers."local-pi".env.STALE' /home/agent/.paseo/config.json""").strip() == "null"
+          # the removed GPT-Live keys go, the upstream one stays
+          assert machine.succeed("jq -c .features.voiceMode /home/agent/.paseo/config.json").strip() == '{"enabled":true}'
+          # the removed API-credit profile is deleted, not left disabled
+          assert machine.succeed("""jq -r '.agents.providers | has("claude-api-credits")' /home/agent/.paseo/config.json""").strip() == "false"
           prop = lambda p: machine.succeed(f"systemctl show paseo -p {p} --value").strip()
           # every agent session and scheduled job runs in this unit
           for p, want in [("User", "agent"), ("Slice", "agent.slice"), ("PrivateDevices", "yes"), ("NoNewPrivileges", "yes"),
@@ -149,7 +153,8 @@ pkgs.testers.runNixOSTest {
           # a switch restarts both at once; the resumer must wait for the socket
           machine.succeed("systemctl restart paseo paseo-resume")
           machine.wait_for_open_port(6767, timeout=120)
-          machine.sleep(10)
+          # a first poll against the real daemon answered (its query is accepted)
+          machine.wait_until_succeeds("journalctl -u paseo-resume --since=-2min -o cat | grep -qx watching", timeout=60)
           n = machine.succeed("systemctl show -P NRestarts paseo-resume").strip()
           assert n == "0", f"paseo-resume restarted {n} times"
           machine.succeed("systemctl is-active paseo-resume")
@@ -168,7 +173,8 @@ pkgs.testers.runNixOSTest {
           assert names() == want, names()
           # a stray job, a hand-edited prompt; an untouched cadence keeps its next run
           machine.succeed(f"{paseo} schedule create --name job:old --cron '0 1 * * *' --provider claude --cwd /home/agent/work old")
-          machine.succeed(f"{paseo} schedule update {by_id('job:maintenance')} --prompt drift --cwd /tmp")
+          machine.succeed(f"{paseo} schedule update {by_id('job:maintenance')} --prompt drift --cwd /tmp --archive-on-finish")
+          assert field("job:maintenance", ".target.config.archiveOnFinish") == "true"
           # runs archive themselves, so paseo's archive-on-finish is off
           assert field("job:update", ".target.config.archiveOnFinish") == "false"
           machine.succeed("test -x /etc/profiles/per-user/agent/bin/job-done")
@@ -178,6 +184,7 @@ pkgs.testers.runNixOSTest {
           prompt = field("job:maintenance", '.prompt | split("\\n")[0]')
           assert "agent-maintenance" in prompt, prompt
           assert field("job:maintenance", ".target.config.cwd") == "/home/agent/work"
+          assert field("job:maintenance", ".target.config.archiveOnFinish") == "false"
           assert field("job:update", ".nextRunAt") == next_run
           tz = field("job:update", ".cadence.timezone")
           assert tz == "America/Los_Angeles", tz

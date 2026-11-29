@@ -22,22 +22,8 @@ _: {
           ./paseo/default-permissions.patch
           # TODO: drop when https://github.com/getpaseo/paseo/issues/3248 is fixed
           ./paseo/cli-notify.patch
-          # TODO: drop when getpaseo/paseo#7193 is in the packaged Paseo
-          ./paseo/usage-limit-resume.patch
-          # a limit-fallback profile (Claude API credits) while a provider is at its limit
-          ./paseo/limit-fallback.patch
-          # voice mode through OpenAI GPT-Live: docs/procedures/paseo-voice.md
-          ./paseo/gpt-live.patch
         ];
       });
-      claudeApiCredits = pkgs.writeShellApplication {
-        name = "claude-api-credits";
-        runtimeInputs = [ pkgs.coreutils ];
-        text = builtins.readFile ./paseo/claude-api-credits.sh;
-      };
-      paseoContinueOnCredits = pkgs.writeShellScriptBin "paseo-continue-on-credits" ''
-        exec ${lib.getExe pkgs.nodejs} ${./paseo/continue-on-credits.mjs} ${paseo}/lib/paseo "$@"
-      '';
       models = "/srv/models";
       llamaServer = lib.getExe' pkgs.llama-cpp-vulkan "llama-server";
       swapUrl = "http://127.0.0.1:${toString config.services.llama-swap.port}";
@@ -79,27 +65,6 @@ _: {
           agents.providers = {
             # the same binaries the other agent units run
             claude.command = [ (lib.getExe pkgs.claude-code) ];
-            claude-api-credits = {
-              extends = "claude";
-              label = "Claude — API credits";
-              description = "Use the included Console credits, separately from subscription usage";
-              # Paseo patch limit-fallback.patch: used while the subscription is at
-              # its limit, and its spend tracked against the plan's monthly credit
-              limitFallback = true;
-              creditBudget = {
-                monthlyUsd = 100;
-                # credits renew a day after the plan's billing date (owner, 2026-11-01)
-                cycleDay = 2;
-              };
-              # Read only in the child process: no key in the Nix store or
-              # Paseo's configuration, and no fallback to subscription login.
-              command = [
-                (lib.getExe claudeApiCredits)
-                (lib.getExe pkgs.claude-code)
-                # The service VM test has no sops module or host key.
-                (config.sops.secrets.claude_api_key.path or "/run/secrets/claude_api_key")
-              ];
-            };
             codex.command = [ (lib.getExe pkgs.codex) ];
             # the local model in Pi: four tools and a ~1.5K-token system prompt,
             # where Codex's ~10-25K re-prefilled on every cold start (trial
@@ -228,7 +193,6 @@ _: {
         runtimeInputs = [
           paseo
           pkgs.jq
-          pkgs.nodejs
         ];
         text = ''
           want=${agentJobsFile}
@@ -256,7 +220,7 @@ _: {
             id=$(jq -r --arg n "$name" 'map(select(.name == $n))[0].id // empty' <<<"$have")
             if [ -z "$id" ]; then
               id=$(paseo schedule create --name "$name" --cron "$cron" --timezone "$tz" \
-                --provider claude --cwd /home/agent/work "$prompt" --json | jq -r .id)
+                --provider claude --cwd /home/agent/work --no-archive-on-finish "$prompt" --json | jq -r .id)
             fi
             cur=$(paseo schedule inspect "$id" --json)
             args=()
@@ -265,11 +229,11 @@ _: {
             [ "$(jq -r .prompt <<<"$cur")" = "$prompt" ] || args+=(--prompt "$prompt")
             [ "$(jq -r '.target.config | .provider + " " + .cwd' <<<"$cur")" = "claude /home/agent/work" ] \
               || args+=(--provider claude --cwd /home/agent/work)
-            [ ''${#args[@]} -eq 0 ] || paseo schedule update "$id" "''${args[@]}" >/dev/null
             # a run archives itself unless it needs the owner (agent-jobs/ending.md),
             # so paseo must not archive every run when it ends
             [ "$(jq -r .target.config.archiveOnFinish <<<"$cur")" = false ] \
-              || node ${./paseo/keep-runs.mjs} ${paseo}/lib/paseo "$id"
+              || args+=(--no-archive-on-finish)
+            [ ''${#args[@]} -eq 0 ] || paseo schedule update "$id" "''${args[@]}" >/dev/null
           done
         '';
       };
@@ -348,16 +312,16 @@ _: {
           mkdir -p -m 700 /home/agent/.paseo
           [ -s "$f" ] || echo '{}' > "$f"
           # the merge keeps old keys; local-pi is wholly the repo's, so a key
-          # removed from it here also goes from the live config
+          # removed from it here also goes from the live config. Gone with the
+          # patches that added them (2026-11-29): the API-credit profile, and
+          # GPT-Live's voice keys, which Paseo's strict config would refuse
           ${lib.getExe pkgs.jq} -s '
             .[1].agents.providers."local-pi" as $local
             | (.[0] * .[1])
             | .agents.providers."local-pi" = $local
+            | del(.agents.providers."claude-api-credits")
+            | del(.features.voiceMode.idleCloseSeconds, .features.voiceMode.liveVoice, .features.voiceMode.whileAgentWorks)
           ' "$f" ${paseoManaged} > "$f.tmp"
-          # voice on unless it was turned off in the app; in the managed keys, a
-          # restart would undo the app's switch
-          ${lib.getExe pkgs.jq} 'if .features.voiceMode.enabled == null then .features.voiceMode.enabled = true else . end' "$f.tmp" > "$f.tmp2"
-          mv "$f.tmp2" "$f.tmp"
           # the password hash, from a paseo-password-hash credential the host
           # loads from sops
           hash="''${CREDENTIALS_DIRECTORY:-}/paseo-password-hash"
@@ -386,13 +350,8 @@ _: {
         inherit (agentUnit)
           wantedBy
           bindsTo
+          environment
           ;
-        environment = agentUnit.environment // {
-          # switches voice mode to GPT-Live; read at each voice start, so rotating
-          # the key needs no restart
-          PASEO_GPT_LIVE_API_KEY_FILE =
-            config.sops.secrets.gpt_live_api_key.path or "/run/secrets/gpt_live_api_key";
-        };
         # wants, not requires: the switch's restart of the config step would
         # stop Paseo with it
         wants = agentUnit.wants ++ [ "paseo-agent-config.service" ];
@@ -425,7 +384,6 @@ _: {
           ];
           text = builtins.readFile ./paseo/job-done.sh;
         })
-        paseoContinueOnCredits
       ];
 
       # the scheduled jobs live in the daemon, so each run shows in the app;
@@ -445,11 +403,11 @@ _: {
         };
       };
 
-      # sends "continue" to a Codex agent stopped on a usage limit once its quota is
-      # back; Claude agents resume in the daemon (usage-limit-resume.patch)
-      # TODO: drop when Paseo resumes Codex agents after a usage limit itself
+      # sends "continue" to a Claude or Codex agent stopped on a usage limit once its
+      # quota is back
+      # TODO: drop when Paseo resumes agents after a usage limit itself
       systemd.services.paseo-resume = {
-        description = "Resume Paseo Codex agents after their usage limit resets";
+        description = "Resume Paseo agents after their usage limit resets";
         # multi-user.target, so activation starts it while paseo is already running
         wantedBy = [ "multi-user.target" ];
         after = [ "paseo.service" ];
