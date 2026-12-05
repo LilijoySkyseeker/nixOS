@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796360475,
-        "narHash": "sha256-k2FdjPpBNIlnNsSxMeEClSze7l3ZOWy+HzOHZpMjaoI=",
+        "lastModified": 1796426016,
+        "narHash": "sha256-F9HqXFaLqG5HqUxp+P3yppVOXCT96UXXgYwDdkWj6ys=",
         "owner": "0xShug0",
         "repo": "audio.cpp",
-        "rev": "e220d213e01a610f3584e71428c626c59306312b",
+        "rev": "6f2aa494b0a129401d0b853b51b318d697c8e9b3",
         "type": "github"
       },
       "original": {
@@ -281,11 +281,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796309565,
-        "narHash": "sha256-iWVYnOfaPAyAwOsmObU2mZxdvAm70yruQ+hnThl5syw=",
+        "lastModified": 1796442876,
+        "narHash": "sha256-VjVgiw06w0p7noFCoSdJb61D+RtM8mHN+z3WCBzjlGA=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "782454e2b534532bf0dfbd23227cd9c98a7a7f28",
+        "rev": "40c962e04f1b4b9cc9d3c2cbffd353671569e064",
         "type": "github"
       },
       "original": {
@@ -410,11 +410,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1796329380,
-        "narHash": "sha256-1EucZyuO+EhI1OxoDvDJxL9dv7p+XvJdpcUV91kf5D8=",
+        "lastModified": 1796457869,
+        "narHash": "sha256-qYqQHnui1zoi17ofQmYcxyAOKUhTFUATzX8083LXiN0=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "6a857f7c6d24407ac519eb96cbce9e198db4894b",
+        "rev": "1d0d27de0d5df22d022daaf30e15f434621a86e4",
         "type": "github"
       },
       "original": {
