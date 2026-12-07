@@ -26,6 +26,8 @@ _: {
       });
       models = "/srv/models";
       llamaServer = lib.getExe' pkgs.llama-cpp-vulkan "llama-server";
+      qwen4Server = lib.getExe' (pkgs.callPackage ../../files/llama-qwen4.nix { }) "llama-server";
+      qwen4Guard = "${pkgs.python3}/bin/python3 -I ${./local-ai/desktop-guard.py}";
       swapUrl = "http://127.0.0.1:${toString config.services.llama-swap.port}";
 
       # qwen's template raises on a system message after the first; this one
@@ -100,8 +102,7 @@ _: {
             baseUrl = "${swapUrl}/v1";
             api = "openai-completions";
             apiKey = "local";
-            # Pi's thinking level picks the template's effort; the server's
-            # default (medium) applies when Pi sends none
+            # Each model maps Pi's levels to its native template efforts.
             compat = {
               thinkingFormat = "chat-template";
               chatTemplateKwargs = {
@@ -111,6 +112,30 @@ _: {
               };
             };
             models = [
+              {
+                id = "qwen4-35b-a3b";
+                name = "Qwen4-35B-A3B IQ4_XS (local)";
+                reasoning = true;
+                input = [
+                  "text"
+                  "image"
+                ];
+                # Qwen4 has no medium: retain Pi's middle level as high.
+                thinkingLevelMap = {
+                  minimal = null;
+                  low = "low";
+                  medium = "high";
+                  high = "high";
+                  xhigh = "xhigh";
+                };
+                samplingParamsByThinkingLevel.off = {
+                  temperature = 0.7;
+                  top_p = 0.8;
+                  presence_penalty = 1.5;
+                };
+                contextWindow = 32768;
+                maxTokens = 8192;
+              }
               {
                 id = "qwen3.8-27b";
                 name = "Qwen3.8-27B (local)";
@@ -144,7 +169,12 @@ _: {
       piSettings = pkgs.writeText "pi-settings.json" (
         builtins.toJSON {
           defaultProvider = "local";
-          defaultModel = "qwen3.8-27b";
+          defaultModel = "qwen4-35b-a3b";
+          # Leave room for an 8K response plus Pi's 4K context margin.
+          compaction.modelOverrides."local/qwen4-35b-a3b" = {
+            reserveTokens = 12288;
+            keepRecentTokens = 4096;
+          };
           # local work stays local: no install/update reporting
           enableInstallTelemetry = false;
           # llama-swap manages models, not Pi's /llama router
@@ -257,6 +287,24 @@ _: {
           captureBuffer = 0;
           globalTTL = 300;
           models = {
+            "qwen4-35b-a3b" = {
+              cmd = lib.concatStringsSep " " [
+                qwen4Guard
+                qwen4Server
+                "--host 127.0.0.1 --port \${PORT}"
+                "-m ${models}/qwen4-35b-a3b/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"
+                "--mmproj ${models}/qwen4-35b-a3b/mmproj-BF16.gguf --no-mmproj-offload"
+                # CPU16 keeps desktop headroom; table is mapped lazily on CPU.
+                "-ngl 99 --n-cpu-moe 16 -c 32768 -np 1 -fa on -ctk q8_0 -ctv q8_0"
+                "--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --fit off"
+                "--spec-type draft-mtp --spec-draft-n-max 2"
+                "--temp 1.0 --top-p 0.95 --top-k 20 --min-p 0"
+                # Native defaults are high/preserve_thinking; forcing high here
+                # conflicts with enable_thinking=false in off-mode requests.
+                "--jinja"
+                "--metrics"
+              ];
+            };
             "qwen3.8-27b" = {
               cmd = lib.concatStringsSep " " [
                 llamaServer
@@ -287,6 +335,8 @@ _: {
 
       systemd.services.llama-swap = {
         serviceConfig = {
+          # CPU experts yield to the desktop when cores are contended.
+          CPUWeight = 20;
           # loopback only: models come from /srv/models, never the network
           IPAddressAllow = "localhost";
           IPAddressDeny = "any";

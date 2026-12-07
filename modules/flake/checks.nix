@@ -55,6 +55,11 @@
         agentUserModule = config.flake.modules.nixos."agent-user";
       };
 
+      local-ai-desktop-guard = config.flake.pkgsUnstable.runCommand "local-ai-desktop-guard" { } ''
+        ${config.flake.pkgsUnstable.python3}/bin/python3 -I ${../../tests/desktop-guard.py} ${../nixos/local-ai/desktop-guard.py}
+        touch $out
+      '';
+
       local-ai = import ../../tests/local-ai.nix {
         pkgs = config.flake.pkgsUnstable;
         agentUserModule = config.flake.modules.nixos."agent-user";

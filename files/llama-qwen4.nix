@@ -1,0 +1,36 @@
+{
+  lib,
+  llama-cpp-vulkan,
+  fetchFromGitHub,
+}:
+
+# TODO: drop when nixpkgs has Qwen4 support and ggml-org/llama.cpp#33772.
+llama-cpp-vulkan.overrideAttrs (old: {
+  pname = "llama-cpp-qwen4";
+  version = "1.1.1";
+  src = fetchFromGitHub {
+    owner = "ggml-org";
+    repo = "llama.cpp";
+    rev = "1579b02545274244eb159d204218d8dfab37baf0";
+    hash = "sha256-TbaztJwADE4M3BsdAQ/tz44UuzHWDRU6uWZWInzjgLw=";
+  };
+
+  # https://github.com/ggml-org/llama.cpp/pull/33772: empty edit arguments.
+  patches = (old.patches or [ ]) ++ [ ./qwen-empty-parameter.patch ];
+
+  # The inference API does not need the separately built browser assets.
+  npmDeps = null;
+  preConfigure = "";
+  nativeBuildInputs = builtins.filter (x: lib.getName x != "npm-config-hook") old.nativeBuildInputs;
+  cmakeFlags =
+    map (
+      flag:
+      if lib.hasPrefix "-DLLAMA_BUILD_NUMBER:" flag then
+        "-DLLAMA_BUILD_NUMBER:STRING=0"
+      else if lib.hasPrefix "-DLLAMA_BUILD_COMMIT:" flag then
+        "-DLLAMA_BUILD_COMMIT:STRING=1579b02"
+      else
+        flag
+    ) old.cmakeFlags
+    ++ [ "-DLLAMA_USE_PREBUILT_UI:BOOL=FALSE" ];
+})
