@@ -13,7 +13,7 @@
     },
     "evidence": "~/work/projects/agent-tuning/baseline-2026-11.md"
   },
-  "next_id": 6,
+  "next_id": 7,
   "aliases": {},
   "problems": [
     {
@@ -136,6 +136,27 @@
         "count": 0,
         "per_100": 0.0
       }
+    },
+    {
+      "id": "P6",
+      "name": "local model caller guidance overrides the selected default with the old model",
+      "opened": "2026-12-07",
+      "attempts": [
+        {
+          "date": "2026-12-07",
+          "commit": "local-ai: align caller guidance with the selected Qwen4 baseline",
+          "files": [
+            "modules/home-manager/claude-code/skills/local-ai/SKILL.md"
+          ],
+          "what": "Update only the caller model ID, native effort, context and response ceiling; retain the explicit Qwen3.8 fallback.",
+          "why": "The curl example explicitly selected Qwen3.8, so updating Pi defaults alone would leave ordinary skill-guided helper requests on the old model.",
+          "predicted": "In the first ten observed ordinary helper calls that use this skill, every call selects qwen4-35b-a3b and requests at most 8192 response tokens including reasoning; any other default model or larger requested budget is a failed routing prediction. Explicit fallback requests are excluded. Report the actual count and individual outcomes if fewer than ten applicable calls occur, without treating missing observations as success. Separately, expect zero owner corrections for stale model/context guidance in the four weeks after merge; fewer than 500 owner messages remains insufficient evidence of a babysitting-rate improvement.",
+          "observed": null,
+          "by_family": null,
+          "status": "proposed"
+        }
+      ],
+      "baseline": null
     }
   ]
 }
