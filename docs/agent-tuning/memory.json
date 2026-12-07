@@ -111,11 +111,12 @@
           "date": "2026-12-07",
           "commit": "other-agents: Claude cold reads on Opus 5.5, Fable needs credits",
           "files": [
-            "modules/nixos/agent-skills/other-agents/SKILL.md"
+            "modules/nixos/agent-skills/other-agents/SKILL.md",
+            "modules/nixos/agent-user-AGENTS.md"
           ],
-          "what": "the Claude cold-read command pins claude-opus-5-5, the strongest Claude model the plan includes, instead of claude-fable-5-2",
-          "why": "Fable 5.2 fails at once with 'requires usage credits' (seen 2026-12-07 by Codex, rechecked the same day), so every Claude cold read of Codex's work fell back to Codex's own family",
-          "predicted": "PRs by Codex that need a cold read name a Claude reviewer, not a GPT one, in at least 4 of 5; no ENVIRONMENT.md entry about the cold-read model failing in the window",
+          "what": "the Claude cold-read command pins claude-opus-5-5, the strongest Claude model the plan includes, instead of claude-fable-5-2, and the global rule says 'that the owner's plans include'; in a follow-up commit (other-agents: end the cold-read flags with --), a `--` before the brief, which `--tools` otherwise swallows",
+          "why": "Fable 5.2 fails at once with 'requires usage credits' (seen 2026-12-07 by Codex, rechecked the same day), so a Claude cold read of Codex's work would fall back to Codex's own family, as it did that day; and the command as written never ran a review: claude printed 'Input must be provided' and exited 0",
+          "predicted": "owner asks whether a required cold read was done stays at 0 per 100 owner messages; and Codex PRs that need a cold read name a Claude reviewer in at least 4 of 5, untested if fewer than 3 such PRs in the window",
           "observed": null,
           "by_family": null,
           "status": "proposed"
