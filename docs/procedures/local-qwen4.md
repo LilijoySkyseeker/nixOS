@@ -164,8 +164,9 @@ it is not an allowance for a full-window document plus unrestricted work.
 
 The exact declared model ID, immutable guard and promoted files were exercised
 through a temporary llama-swap instance. The real 300-second TTL released VRAM
-to 664,449,024 bytes at the first sample 301.164 seconds after the last response.
-Saved sessions subsequently resumed after backend reload. Gaming-profile
+to the desktop baseline. The final guard recheck observed 664,453,120 bytes
+about 302 seconds after the last completed response, with a configured 300-second
+TTL. Saved sessions also resumed after backend reload. Gaming-profile
 activation plus unload removed the running backend and blocked both model IDs
 with 404. Ending that profile allowed Qwen4 to reload; switching to Qwen3.8 and
 back answered correctly, with the previous PID gone and only one model backend
