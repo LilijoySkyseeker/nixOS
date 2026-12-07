@@ -43,7 +43,9 @@ python3 -I files/fetch-qwen4.py /srv/models/qwen4-35b-a3b
 
 The downloader resumes `.part` files, verifies complete bytes before renaming,
 and refuses to overwrite an existing file that fails verification. Keep the
-manifest with the model files as `provenance.json`. Do not remove the dataset,
+manifest with the model files as `provenance.json`. A destination lock serializes
+concurrent fetches through verification/publication; provenance is replaced
+atomically, so an interrupted recheck preserves the previous receipt. Do not remove the dataset,
 its homelab backup, or the Qwen3.8 directory.
 
 ## Desktop and gaming behavior
@@ -179,9 +181,11 @@ and after over-context returned READY. Do not erase the original miss.
 
 ## Verification and owner action
 
-The final pinned package builds with all 59 upstream tests passing. Eight
-CPU-only guard tests cover refusal, real child termination/reaping, SIGTERM
-escalation and bounded VRAM release lag. The local-ai VM checks real request
+The final pinned package builds with all 59 upstream tests passing. Ten
+CPU-only guard tests cover refusal, real child termination/reaping, startup
+cancellation, SIGTERM escalation, stopping before logging and bounded VRAM
+release lag. Three fetcher tests cover concurrent resume/publication, preserving
+a mismatching existing file and interruption before provenance replacement. The local-ai VM checks real request
 model/effort/response fields, the installed Pi settings resolver and context
 threshold, fallback defaults, gaming and the existing service lifecycle. All
 four host closures and `nix flake check --no-build` pass. No production activation
@@ -192,7 +196,12 @@ global fallback-effort leakage, stale request capture and lifecycle coverage
 gaps; these were fixed and checked. A focused GPT-6.2 Astra high-effort cold
 review confirmed the caller skill/configuration match and requested a falsifiable
 routing prediction; P6 in `docs/agent-tuning/memory.json` now states explicit
-model/budget pass/fail criteria before shipping.
+model/budget pass/fail criteria before shipping. The requested final Fable 5.2
+cross-family review could not run because it required usage credits. Under the
+unavailable-reviewer fallback, a full GPT-6.2 Astra high-effort cold code review
+and focused follow-up found startup cancellation and concurrent-publication
+races, diagnostic-before-shutdown and non-atomic provenance. These were fixed
+in Sol with deterministic regression checks. Review models made no edits.
 
 After reviewing and merging the PR, the owner activates on torrent with:
 
