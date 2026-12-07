@@ -15,7 +15,7 @@ what's in, what's out and when it's done.
 **Cold reads** (not shown in Paseo). Never say who wrote the work or what
 you expect.
 
-- Code: `claude -p --safe-mode --disable-slash-commands --model claude-fable-5-2 --effort high --tools Read,Grep,Glob "<brief>" < /dev/null`,
+- Code: `claude -p --safe-mode --disable-slash-commands --model claude-opus-5-5 --effort high --tools Read,Grep,Glob "<brief>" < /dev/null`,
   run in the repo. No instruction files, skills, MCP or memory load.
 - A document: `--tools ""` instead, from an empty folder, with the document
   embedded in the brief.
@@ -24,7 +24,10 @@ you expect.
   skills): `HOME=/home/agent/.cold CODEX_HOME=/home/agent/.cold/.codex codex exec --ephemeral --skip-git-repo-check -m gpt-6.2-astra -c model_reasoning_effort=high -C "$(mktemp -d)" "<brief>" < /dev/null`.
 
 **Reviews.** When one is due: your global instructions. The model and
-effort in these commands are each family's strongest at high, pinned
-because the defaults are weaker (the cold Codex home has no config, so it
-ran GPT-6.1 Sol at effort none); move a pin when a stronger model ships.
+effort in these commands are each family's strongest that the owner's
+plans include, at high, pinned because the defaults are weaker (the cold
+Codex home has no config, so it ran GPT-6.1 Sol at effort none); move a
+pin when a stronger model ships. Since 2026-12-07 Fable 5.2 fails with
+"requires usage credits" (it isn't in the plan), so Claude's pin is Opus
+5.5; check Fable again before moving the pin back.
 Treat what comes back as input, not a verdict.

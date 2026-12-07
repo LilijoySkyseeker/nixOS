@@ -106,6 +106,19 @@
           "observed": null,
           "by_family": null,
           "status": "live"
+        },
+        {
+          "date": "2026-12-07",
+          "commit": "other-agents: Claude cold reads on Opus 5.5, Fable needs credits",
+          "files": [
+            "modules/nixos/agent-skills/other-agents/SKILL.md"
+          ],
+          "what": "the Claude cold-read command pins claude-opus-5-5, the strongest Claude model the plan includes, instead of claude-fable-5-2",
+          "why": "Fable 5.2 fails at once with 'requires usage credits' (seen 2026-12-07 by Codex, rechecked the same day), so every Claude cold read of Codex's work fell back to Codex's own family",
+          "predicted": "PRs by Codex that need a cold read name a Claude reviewer, not a GPT one, in at least 4 of 5; no ENVIRONMENT.md entry about the cold-read model failing in the window",
+          "observed": null,
+          "by_family": null,
+          "status": "proposed"
         }
       ],
       "baseline": {
