@@ -249,7 +249,7 @@ in
             "($git_branch$git_commit$git_state$git_status[ ](bg:green)[${g.right}](fg:green))"
             " $fill "
             # one block: starship can't join segments whose neighbours come and go
-            "([${g.left}](fg:base02)$direnv$nix_shell$jobs$username$hostname[ ](bg:base02))"
+            "([${g.left}](fg:base02)$nix_shell$jobs$username$hostname[ ](bg:base02))"
             "[─╮](bright-black)"
             "$line_break"
             "[╰─](bright-black)"
@@ -310,17 +310,6 @@ in
             untracked = " ?\${count}";
           };
 
-          direnv = {
-            disabled = false;
-            symbol = "▼";
-            style = "fg:yellow bg:base02";
-            loaded_msg = "";
-            unloaded_msg = " not loaded";
-            allowed_msg = "";
-            not_allowed_msg = " not allowed";
-            denied_msg = " denied";
-            format = "[ $symbol$loaded$allowed]($style)";
-          };
           nix_shell = {
             symbol = "${g.nixos} ";
             style = "fg:blue bg:base02";
