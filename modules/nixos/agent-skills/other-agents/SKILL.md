@@ -15,9 +15,9 @@ what's in, what's out and when it's done.
 **Cold reads** (not shown in Paseo). Never say who wrote the work or what
 you expect.
 
-- Code: `claude -p --safe-mode --disable-slash-commands --model claude-opus-5-5 --effort high --tools Read,Grep,Glob "<brief>" < /dev/null`,
+- Code: `claude -p --safe-mode --disable-slash-commands --model claude-opus-5-5 --effort high --tools Read,Grep,Glob -- "<brief>" < /dev/null`,
   run in the repo. No instruction files, skills, MCP or memory load.
-- A document: `--tools ""` instead, from an empty folder, with the document
+- A document: `--tools "" -- "<brief>"` instead, from an empty folder, with the document
   embedded in the brief.
 - Codex: from an empty folder, naming in the brief any paths to read (it
   can read anywhere, write nowhere; started in a repo, it loads the repo's
