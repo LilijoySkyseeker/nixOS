@@ -26,7 +26,7 @@ class DesktopGuard(unittest.TestCase):
         self.original_resources = guard.resources
         self.original_handlers = {s: signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGINT)}
         (self.root / "mem_info_vram_used").write_text("0")
-        guard.resources = lambda: (int((self.root / "mem_info_vram_used").read_text()), 16 * guard.GIB)
+        guard.resources = lambda: (int((self.root / "mem_info_vram_used").read_text()), 32 * guard.GIB)
         self.command = [sys.executable, "-c", "from pathlib import Path; import time; "
                         f"import os; Path({str(self.root / 'started')!r}).write_text(str(os.getpid())); time.sleep(30)"]
 
@@ -49,7 +49,7 @@ class DesktopGuard(unittest.TestCase):
         self.assertFalse((self.root / "started").exists())
 
     def test_low_ram_declines_without_starting_child(self):
-        guard.resources = lambda: (9 * guard.GIB, 7 * guard.GIB)
+        guard.resources = lambda: (9 * guard.GIB, 23 * guard.GIB)
         with patch.object(guard.time, "sleep", side_effect=AssertionError("low RAM must not wait")):
             self.assertEqual(guard.main(self.command), 1)
         self.assertFalse((self.root / "started").exists())
@@ -101,7 +101,7 @@ class DesktopGuard(unittest.TestCase):
                   f"s=importlib.util.spec_from_file_location('guard',{str(Path(guard.__file__).resolve())!r}); "
                   "g=importlib.util.module_from_spec(s); s.loader.exec_module(g); "
                   f"g.GPU=pathlib.Path({str(self.root)!r}); g.GAMING=g.GPU/'gaming'; "
-                  "g.resources=lambda: (int((g.GPU/'mem_info_vram_used').read_text()),16*g.GIB); "
+                  "g.resources=lambda: (int((g.GPU/'mem_info_vram_used').read_text()),32*g.GIB); "
                   f"sys.exit(g.main({child!r}))")
         parent = subprocess.Popen([sys.executable, "-I", "-c", helper])
         pid = None
@@ -135,7 +135,7 @@ g = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(g)
 g.GPU = pathlib.Path({str(self.root)!r})
 g.GAMING = g.GPU / 'gaming'
-g.resources = lambda: (int((g.GPU/'mem_info_vram_used').read_text()), 16*g.GIB)
+g.resources = lambda: (int((g.GPU/'mem_info_vram_used').read_text()), 32*g.GIB)
 original = g.subprocess.Popen
 def spawn(*args, **kwargs):
     child = original(*args, **kwargs)

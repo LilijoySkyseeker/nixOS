@@ -133,7 +133,7 @@ _: {
                   top_p = 0.8;
                   presence_penalty = 1.5;
                 };
-                contextWindow = 32768;
+                contextWindow = 262144;
                 maxTokens = 8192;
               }
               {
@@ -170,10 +170,10 @@ _: {
         builtins.toJSON {
           defaultProvider = "local";
           defaultModel = "qwen4-35b-a3b";
-          # Leave room for an 8K response plus Pi's 4K context margin.
+          # Reserve response/safety room plus tool bursts; keep useful recent work.
           compaction.modelOverrides."local/qwen4-35b-a3b" = {
-            reserveTokens = 12288;
-            keepRecentTokens = 4096;
+            reserveTokens = 32768;
+            keepRecentTokens = 16384;
           };
           # local work stays local: no install/update reporting
           enableInstallTelemetry = false;
@@ -294,8 +294,8 @@ _: {
                 "--host 127.0.0.1 --port \${PORT}"
                 "-m ${models}/qwen4-35b-a3b/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"
                 "--mmproj ${models}/qwen4-35b-a3b/mmproj-BF16.gguf --no-mmproj-offload"
-                # CPU16 keeps desktop headroom; table is mapped lazily on CPU.
-                "-ngl 99 --n-cpu-moe 16 -c 32768 -np 1 -fa on -ctk q8_0 -ctv q8_0"
+                # CPU28 leaves daytime headroom at 256K; table is lazy on CPU.
+                "-ngl 99 --n-cpu-moe 28 -c 262144 -np 1 -fa on -ctk q8_0 -ctv q8_0"
                 "--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --fit off"
                 "--spec-type draft-mtp --spec-draft-n-max 2"
                 "--temp 1.0 --top-p 0.95 --top-k 20 --min-p 0"

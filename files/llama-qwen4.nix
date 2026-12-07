@@ -4,7 +4,7 @@
   fetchFromGitHub,
 }:
 
-# TODO: drop when nixpkgs has Qwen4 support and ggml-org/llama.cpp#33772.
+# TODO: drop when nixpkgs includes Qwen4, PR33772 and verified media rewind handling.
 llama-cpp-vulkan.overrideAttrs (old: {
   pname = "llama-cpp-qwen4";
   version = "1.1.1";
@@ -16,7 +16,12 @@ llama-cpp-vulkan.overrideAttrs (old: {
   };
 
   # https://github.com/ggml-org/llama.cpp/pull/33772: empty edit arguments.
-  patches = (old.patches or [ ]) ++ [ ./qwen-empty-parameter.patch ];
+  patches = (old.patches or [ ]) ++ [
+    ./qwen-empty-parameter.patch
+    # TODO: drop when upstream safely handles hybrid multimodal rewinds.
+    # Reproducer and retained pre-fix failures: docs/procedures/local-qwen4.md.
+    ./qwen4-media-rewind.patch
+  ];
 
   # The inference API does not need the separately built browser assets.
   npmDeps = null;

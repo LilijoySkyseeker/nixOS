@@ -148,7 +148,7 @@
           "files": [
             "modules/home-manager/claude-code/skills/local-ai/SKILL.md"
           ],
-          "what": "Update only the caller model ID, native effort, context and response ceiling; retain the explicit Qwen3.8 fallback.",
+          "what": "Update only the caller model ID, native effort, 256K context and 8192 response ceiling; retain the explicit Qwen3.8 fallback. The capacity follow-up aligns the skill with the measured larger native window before shipping.",
           "why": "The curl example explicitly selected Qwen3.8, so updating Pi defaults alone would leave ordinary skill-guided helper requests on the old model.",
           "predicted": "In the first ten observed ordinary helper calls that use this skill, every call selects qwen4-35b-a3b and requests at most 8192 response tokens including reasoning; any other default model or larger requested budget is a failed routing prediction. Explicit fallback requests are excluded. Report the actual count and individual outcomes if fewer than ten applicable calls occur, without treating missing observations as success. Separately, expect zero owner corrections for stale model/context guidance in the four weeks after merge; fewer than 500 owner messages remains insufficient evidence of a babysitting-rate improvement.",
           "observed": null,

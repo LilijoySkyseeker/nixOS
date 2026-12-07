@@ -91,12 +91,12 @@ pkgs.testers.runNixOSTest {
           cfg = machine.succeed("cat /home/agent/.paseo/config.json")
           # local-pi's Pi lists the local model as its default, from the repo's files
           pi = machine.succeed("jq -r '.agents.providers.\"local-pi\".command[0]' /home/agent/.paseo/config.json").strip()
-          models = machine.succeed(f"runuser -u agent -- env HOME=/home/agent {pi} --list-models")
+          models = machine.succeed(f"runuser -u agent -- {pi} --list-models")
           assert all(name in models for name in ["qwen3.8-27b", "qwen4-35b-a3b", "local"]), models
           pis = machine.succeed("jq -c . /home/agent/.pi/agent/settings.json")
           settings = json.loads(pis)
           assert settings["defaultModel"] == "qwen4-35b-a3b", settings
-          assert settings["compaction"]["modelOverrides"]["local/qwen4-35b-a3b"] == {"reserveTokens":12288,"keepRecentTokens":4096}, settings
+          assert settings["compaction"]["modelOverrides"]["local/qwen4-35b-a3b"] == {"reserveTokens":32768,"keepRecentTokens":16384}, settings
           assert "reserveTokens" not in settings["compaction"], "Qwen3.8 inherited a global override"
           machine.succeed("${pkgs.nodejs}/bin/node ${./pi-compaction.mjs} ${pkgs.pi-coding-agent}/lib/node_modules/pi-monorepo /home/agent/.pi/agent/settings.json /home/agent/.pi/agent/models.json")
           assert machine.succeed("readlink /home/agent/.pi/agent/AGENTS.md").strip().startswith("/nix/store/")

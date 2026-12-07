@@ -1,0 +1,70 @@
+--- a/tools/server/server-common.h
++++ b/tools/server/server-common.h
+@@ -263,0 +264,2 @@
++
++    bool has_media() const { return !map_idx_to_media.empty(); }
+--- a/tools/server/server-slot-sched.h
++++ b/tools/server/server-slot-sched.h
+@@ -53 +53 @@
+-    server_prompt_reuse get_reuse(int32_t n_prefix, bool has_new_tokens, int32_t n_swa, llama_pos pos_min) const;
++    server_prompt_reuse get_reuse(int32_t n_prefix, bool has_new_tokens, int32_t n_swa, llama_pos pos_min, bool is_hybrid = false) const;
+--- a/tools/server/server-slot-sched.cpp
++++ b/tools/server/server-slot-sched.cpp
+@@ -13 +13,8 @@
+-server_prompt_reuse server_prompt::get_reuse(int32_t n_prefix, bool has_new_tokens, int32_t n_swa, llama_pos pos_min) const {
++server_prompt_reuse server_prompt::get_reuse(int32_t n_prefix, bool has_new_tokens, int32_t n_swa, llama_pos pos_min, bool is_hybrid) const {
++    // A multimodal hybrid checkpoint can retain image state across a rewind.
++    // Keep append-only reuse; text-only prompts retain normal checkpoint reuse.
++    if (is_hybrid && (n_prefix < (int32_t) tokens.size() || !has_new_tokens) &&
++            tokens.has_media()) {
++        return {};
++    }
++
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -4246 +4246 @@
+-                                auto reuse = slot.prompt.get_reuse(n_past, has_new_tokens, n_swa_reuse, pos_min);
++                                auto reuse = slot.prompt.get_reuse(n_past, has_new_tokens, n_swa_reuse, pos_min, llama_model_is_hybrid(model_tgt));
+--- a/tests/test-server-component.cpp
++++ b/tests/test-server-component.cpp
+@@ -387,0 +388,40 @@
++    });
++
++    t.test("hybrid multimodal rewind", [&](testing & t) {
++        mtmd::input_chunks chunks(mtmd_test_create_input_chunks());
++        server_prompt prompt;
++        prompt.tokens = server_tokens(llama_tokens(13, 100), true);
++        prompt.tokens.push_back(chunks[1]);
++        prompt.tokens.push_back(101);
++        auto ckpt = std::make_shared<common_prompt_checkpoint>();
++        ckpt->pos_min = ckpt->pos_max = 12;
++        ckpt->n_tokens = 13;
++        prompt.checkpoints.push_back(ckpt);
++
++        auto res = prompt.get_reuse(13, true, 0, prompt.tokens.pos_next() - 1, true);
++        t.assert_equal("rewind before image reprocesses", 0, res.n_past);
++        t.assert_true("image checkpoint is not restored", res.ckpt == nullptr);
++
++        const int n = prompt.n_tokens();
++        res = prompt.get_reuse(n, true, 0, prompt.tokens.pos_next() - 1, true);
++        t.assert_equal("appended image history retains cache", n, res.n_past);
++        res = prompt.get_reuse(n, false, 0, prompt.tokens.pos_next() - 1, true);
++        t.assert_equal("repeated image prompt reprocesses", 0, res.n_past);
++        res = prompt.get_reuse(13, true, 0, 0, false);
++        t.assert_equal("dense cache policy is unchanged", 13, res.n_past);
++
++        server_prompt zero;
++        zero.tokens = server_tokens(llama_tokens{}, true);
++        zero.tokens.push_back(chunks[1]);
++        zero.tokens.push_back(101);
++        zero.tokens.push_back(102);
++        const int prefix = zero.n_tokens() - 1;
++        t.assert_true("zero-start media has a nonzero rewind prefix", prefix > 0);
++        t.assert_true("find-next excludes a chunk at zero", zero.tokens.find_next_media_chunk(0).first == nullptr);
++        res = zero.get_reuse(prefix, true, 0, 0, true);
++        t.assert_equal("zero-start image rewind reprocesses", 0, res.n_past);
++
++        // has_mtmd can be true without actual media; do not disable text caching.
++        prompt.tokens = server_tokens(llama_tokens(110, 100), true);
++        res = prompt.get_reuse(50, true, 0, 0, true);
++        t.assert_equal("text-only hybrid keeps reuse", 50, res.n_past);

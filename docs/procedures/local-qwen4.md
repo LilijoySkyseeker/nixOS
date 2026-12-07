@@ -11,24 +11,28 @@ fallback or desktop rendering move. Qwen3.8 stays available.
 - llama.cpp Vulkan 1.1.1, source
   `1579b02545274244eb159d204218d8dfab37baf0`, with the empty XML argument fix
   from [upstream PR33772](https://github.com/ggml-org/llama.cpp/pull/33772).
-  The source and patch live in `files/llama-qwen4.nix` and
-  `files/qwen-empty-parameter.patch`. Remove the override once nixpkgs includes
-  this model support and the parser fix.
-- CPU experts in the first 16 layers, lazy CPU embedding table, Q8 KV,
-  one slot, 32K context, native MTP with at most two draft tokens. Vision
+  The source and patches live in `files/llama-qwen4.nix`,
+  `files/qwen-empty-parameter.patch` and `files/qwen4-media-rewind.patch`.
+  Remove the override once nixpkgs includes the model support, parser fix and
+  verified safe multimodal rewind handling.
+- CPU experts in the first 28 layers, lazy CPU embedding table, Q8 KV,
+  one slot, 256K context, native MTP with at most two draft tokens. Vision
   projector on the CPU. The embedded model template is used as shipped. Its
   native high default is left implicit so client off-mode requests do not conflict with a forced high
   server setting.
 - Pi 1.7, native high effort, 8192 output tokens. Qwen4 supports low/high/xhigh/off;
   Pi medium maps to high. The Qwen3.8 medium mapping is separate.
-- Qwen4 alone has a Pi compaction override: reserve 12288 / keep 4096. This
-  allows up to 8192 response tokens, including reasoning, plus Pi's 4096-token
-  context margin. This fixes the earlier retention-budget failure in ordinary
-  multi-turn sessions; a single huge user message can still exhaust context.
+- Qwen4 alone has a Pi compaction override: reserve 32768 / keep 16384. The
+  threshold is 229376 tokens, with room for an 8192-token response, Pi's
+  4096-token safety margin and bounded tool bursts. Recent useful history and
+  summaries remain; compaction is enabled. A single huge current turn can still
+  exhaust context because Pi cannot summarize away that turn.
 
 Thinking and non-thinking sampling follow the
 [Qwen model card](https://huggingface.co/Qwen/Qwen4-35B-A3B).
-The 32K/8K limits are desktop operating choices, not the model's native limits.
+The 256K/8K limits are measured operating choices, not the model's native limits.
+The response ceiling includes reasoning; the completed capacity runs did not
+hit it. It is not a claim that every task or xhigh response fits within 8192 tokens.
 
 ## Model files and reconstruction
 
@@ -57,7 +61,8 @@ hook lifts the block. Every model, including Qwen4, gets a null gaming-profile
 pin automatically. Games must run through `gamemoderun`, as before.
 
 An immutable parent of the Qwen4 process also declines loading when the gaming
-marker exists, global VRAM exceeds 8 GiB, or host available RAM is below 8 GiB.
+marker exists, global VRAM exceeds 8 GiB, or host available RAM is below 24 GiB. The RAM admission threshold covers the
+measured roughly 12 GiB available-memory drop plus the running reserve and margin.
 It allows up to three seconds for VRAM readings to settle after router unload
 before declining; gaming and low RAM still decline immediately.
 It stops its child at global VRAM above 22 GiB, host RAM below 6 GiB, gaming, or
@@ -81,7 +86,9 @@ curl -fsS -X POST http://127.0.0.1:8080/api/models/unload
 
 The owner reviews/merges the PR and performs the normal root rebuild/switch on
 torrent. No activation was done by the implementation agent. New local Pi
-sessions then default to Qwen4. Existing saved sessions keep their model.
+sessions then default to Qwen4. Existing saved sessions keep their model;
+select Qwen4 explicitly when continuing an older session to use the larger
+window without deleting its history.
 Explicit fallback, through the same exclusive router:
 
 ```sh
@@ -156,17 +163,119 @@ hit length twice, and its independent rate-limiter check failed. Pi retains the
 single current user message rather than splitting it; there was nothing older
 to summarize. The failure is preserved, not replaced by a passing rerun.
 
-Keep 32K as the conservatively verified operating capacity. The raw 64K result
-proves capacity for that lookup, not sustained client usability. This does not
-prove 32K optimal or establish that the giant-turn limit is unique to 64K.
-Context includes instructions, history, reasoning, tools and response room;
-it is not an allowance for a full-window document plus unrestricted work.
+The earlier 32K recommendation was superseded when the owner reported repeated
+compaction and rework with deployed Qwen3.8/64K. The giant-first-turn failure is
+not evidence against larger ordinary multi-turn windows. Both receipts remain.
+
+### Capacity and compaction follow-up
+
+Read-only production metadata established that Paseo still invoked Pi 1.5.2,
+with Qwen3.8 context 65536, desired response 32768, and no compaction override.
+Its installed defaults reserve 16384 and keep recent 20000. The provider also
+clamps response room independently of the compaction threshold. Whole-turn
+retention can leave considerably more history than the target. In one saved
+session, four compactions changed estimated pre-compaction tokens to the next
+provider input as follows: 50153→24555, 54636→36272, 55867→33168 and
+32884→31930. The last followed a length-stopped response, so recovery happened
+below the ordinary threshold. Tool output and replayed reasoning dominated the
+history. These are metadata observations, not a semantic assessment of private
+summaries; no private transcript contents are in the receipts or this report.
+
+The [official configuration](https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/main/config.json)
+and [model card](https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/main/README.md)
+advertise 1048576 native positions; the pinned GGUF header agrees. No extended
+RoPE configuration is used. Main layers alternate three recurrent layers with
+one sparse-attention layer, with a separate MTP block. The pinned
+[llama.cpp memory construction](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/src/llama-model.cpp)
+allocates their recurrent, attention and indexer memories separately. Treating
+this as dense KV for every layer would misestimate the cost.
+
+A raw 128K/CPU16 probe passed three-position recall at 97996 actual input tokens
+and cached continuation, but its 16.276 GiB quiet global peak projects to about
+22.10 GiB with the historical daytime-minus-night desktop difference. That
+projection is too close to the 22 GiB sampled stop. CPU28 preserves the same
+weights and Q8 cache precision while moving more expert work to host memory.
+It is a latency/headroom trade-off, not a new quantization.
+
+The larger-window comparison is Pi-only. The matched Pi/FreeHand comparison
+above used CPU16/32K; FreeHand exhaustion there does not establish how it would
+behave at 256K. No matched 256K harness-superiority claim is made.
+
+Matched CPU28 multi-turn results (one fresh case per window):
+
+| Window | Cumulative checks | Compactions | Peak provider input | Active time | Global VRAM peak |
+| --- | --- | --- | --- | --- | --- |
+| 128K | All three passed | 2 | 97241 | 1321.679 s | 11.436 GiB |
+| 256K | All three passed | 0 | 185206 | 1039.598 s | 14.149 GiB |
+
+Neither case had a length response. Coding phases totaled 518.174 s at 128K
+and 587.419 s at 256K; the remaining 803.505 / 452.178 s were reference turns,
+including the 128K compactions. The apparent total saving comes from those
+controlled pressure turns, not faster coding in this observation. Generated code and call counts differed,
+so the observed times do not isolate a context-size speedup. The 256K case
+avoided compaction while preserving all cumulative behavior. It is the highest
+completed profile in this bounded comparison, not proof of global optimality
+or that native 1M is a desktop allowance. Actual 256K compaction was not reached;
+the same token policy was exercised at 128K and checked through Pi's resolver.
+
+Raw lookup and continuation, with the model loaded before cold-prefix timing:
+
+| Window / CPU expert layers | Actual input | Cold prefix + reply | Cached continuation | Global VRAM peak |
+| --- | --- | --- | --- | --- |
+| 128K / 16 | 97996 | 132.246 s | 0.904 s | 16.276 GiB |
+| 128K / 28 | 97996 | 186.863 s | 0.989 s | 11.448 GiB |
+| 256K / 28 | 185004 | 394.776 s | 1.035 s | 14.143 GiB |
+
+Both 128K rows use the identical prompt hash. CPU28 saved 4.828 GiB global
+VRAM but took 41.3% longer on that cold-prefix observation. Increasing CPU28
+from 128K to 256K added 2.695 GiB observed raw peak. No KV placement/precision
+change was needed. Raw CPU28 process RSS peaked at 23.23 GiB (128K) and
+21.40 GiB (256K); mapped-file residency and prior cache state differ, so this
+is not a host-RAM scaling law. The early CPU16 detailed host monitor began
+mid-prefill; its full GPU peak is corroborated by the outer trial monitor.
+Large cold histories can take several minutes to prefill after idle unload;
+the one-second cached lookup is not a coding-turn latency promise. The larger
+window buys retained working state, with that reload/CPU trade-off.
+
+The 256K multi-turn peak projects to about 19.97 GiB with the historical
+6.44-minus-0.62 GiB desktop difference, leaving about 2 GiB below the sampled
+stop. That is an estimate, not a concurrent daytime measurement. Session peak
+process RSS was 31.73 GiB at 128K and 26.84 GiB at 256K, largely mapped files;
+minimum available host RAM was 40.24 and 45.03 GiB respectively, with no process
+swap observed. These different workloads do not isolate a host-RAM scaling law.
+The 128K run's roughly 12 GiB available-memory drop informed the 24 GiB startup
+admission threshold. More CPU experts buy GPU margin at the cost of CPU work;
+the existing service's CPUWeight 20 preserves desktop priority under contention.
+
+The representative workload starts a fresh unsolved Markdown CLI and checks
+three successive feature sets cumulatively. Between them, separate turns read
+32 bounded public Python-source/compiler-output packets through real file tools.
+The same packets, prompts, budgets and independent checks apply at each window.
+This exercises substantial realistic-type tool history rather than one giant
+user message. It is a controlled capacity test, not normal production latency or
+a general model accuracy estimate. Every captured request requested 8192 output
+tokens and enabled reasoning preservation. Replay was observed in both runs. The 128K compactions freed roughly 78K tokens each;
+previous features remained correct afterward. This is evidence against an
+immediate compact/retry loop on this workload, not proof that all private task
+state is preserved or that no task will repeat work.
+
+The outer runner's POST to the legacy GET-only unload endpoint failed after
+the successful 128K case. It stopped before starting 256K; the corrected runner
+started only the pending fresh case. No completed phase was rerun and no wall
+time is missing. Raw and session receipts remain under `capacity/` in the trial
+folder, including manifests and resource/request metadata.
+
+Context includes instructions, history, reasoning, tools and response room.
+It is not an allowance for a full-window document plus unrestricted work.
 
 The exact declared model ID, immutable guard and promoted files were exercised
 through a temporary llama-swap instance. The real 300-second TTL released VRAM
-to the desktop baseline. The final guard recheck observed 664,453,120 bytes
-about 302 seconds after the last completed response, with a configured 300-second
-TTL. Saved sessions also resumed after backend reload. Gaming-profile
+to the desktop baseline. The CPU28/256K/24-GiB-admission recheck observed 664,453,120 bytes
+at the first poll 301.125 seconds after the last completed response, with a
+configured 300-second TTL. A copied large saved text session also resumed after backend reload: 185813
+uncached input tokens, 185883 peak input, normal handoff in 433.968 seconds,
+zero length responses and a passing cumulative independent check. All 14
+source/test/document hashes stayed unchanged. Gaming-profile
 activation plus unload removed the running backend and blocked both model IDs
 with 404. Ending that profile allowed Qwen4 to reload; switching to Qwen3.8 and
 back answered correctly, with the previous PID gone and only one model backend
@@ -175,14 +284,37 @@ production switch. The VM also exercised the declared gamemode marker/hooks.
 
 CPU vision read the expected three image lines; off mode and a mid-conversation
 system message worked. Over-context input was rejected with 400 and a following
-high-effort tool/continuation succeeded. One off-mode READY request returned a
-false refusal after an image/context sequence; its cause remains unexplained,
-including a possible cache/state issue. Fixed greedy READY requests both fresh
-and after over-context returned READY. Do not erase the original miss.
+high-effort tool/continuation succeeded. The earlier off-mode READY refusal was reproduced during final 256K
+verification. Fresh and text-predecessor READY passed; image-predecessor READY
+failed with and without a following 400, with MTP both on and off. Disabling
+cache for that request restored READY. A same-mode high-image/high-READY control
+passed with cached tokens, but does not establish general immunity. The
+comparison implicates image-related prefix reuse, not MTP or the 400 alone;
+the deeper state defect has not been established.
+
+A narrow native fallback fully reprocesses a hybrid prompt containing actual
+media when reuse would rewind it. Text-only checkpoint reuse and full appended
+conversations remain enabled. `tests/qwen4-image-cache.py` with its public fixture
+passed against the final package: image rewind and image-plus-400 both returned
+READY with zero cached tokens, text continuation reused 13 tokens and a real
+replayed image/assistant conversation reused 177 tokens. Native component tests
+cover those decisions, including media starting at token zero and a multimodal-capable prompt with no
+actual media. Retained failures are in `capacity/{behavior-256,recovery-controls}.json`;
+passing final receipt is `capacity/image-cache-fixed.json`. This is a local
+correctness fallback until upstream passes the reproducer, not global no-cache.
+A long media rewind can require expensive full prefill, including when replayed
+logical history diverges; long-image rewind latency has not been measured.
+Run it only against an isolated router because it unloads between cases:
+
+```sh
+python3 -I tests/qwen4-image-cache.py --url http://127.0.0.1:11443 --report /path/to/new-receipt.json
+```
 
 ## Verification and owner action
 
-The final pinned package builds with all 59 upstream tests passing. Ten
+The final pinned package, including both local patches, builds with all 59
+CTest tests passing. Added server-component cases exercise safe
+multimodal rewind decisions. Ten
 CPU-only guard tests cover refusal, real child termination/reaping, startup
 cancellation, SIGTERM escalation, stopping before logging and bounded VRAM
 release lag. Three fetcher tests cover concurrent resume/publication, preserving
@@ -202,7 +334,20 @@ cross-family review could not run because it required usage credits. Under the
 unavailable-reviewer fallback, a full GPT-6.2 Astra high-effort cold code review
 and focused follow-up found startup cancellation and concurrent-publication
 races, diagnostic-before-shutdown and non-atomic provenance. These were fixed
-in Sol with deterministic regression checks. Review models made no edits.
+in Sol with deterministic regression checks. Review models made no edits. A further focused Astra/high capacity review found
+no blocker and requested an appended-tool-result clamp test and more precise
+reasoning/time claims; those corrections are included. The focused media-fallback review also found
+the token-zero media lookup edge and requested a complete-history append cache
+assertion. Both were corrected, rebuilt and checked; no further broad review
+cycle or repeated capacity fixture was needed.
+
+Verification provenance is explicit in `capacity/runtime-provenance.json` in
+the trial folder. Raw/matched coding runs used the parser-patched runtime before
+the media fallback. The large text reload and 300-second TTL used the first
+media fallback build. The final map-accessor refinement passed all 59 CTest
+tests, the strengthened real image regression, tool continuation and the exact
+router gaming/fallback/reload smoke. Its text-only and lifecycle paths are
+equivalent, so the completed large reload and TTL timing were not repeated.
 
 After reviewing and merging the PR, the owner activates on torrent with:
 
