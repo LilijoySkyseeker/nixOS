@@ -32,7 +32,7 @@
           "predicted": "owner prompts to log an environment failure: 0.42 per 100 owner messages to under 0.1",
           "observed": null,
           "by_family": null,
-          "status": "proposed"
+          "status": "live"
         }
       ],
       "baseline": {
@@ -56,7 +56,7 @@
           "predicted": "bare proceed/yes replies to a needless check-in: 0.79 per 100 owner messages to under 0.2",
           "observed": null,
           "by_family": null,
-          "status": "proposed"
+          "status": "live"
         }
       ],
       "baseline": {
@@ -81,7 +81,7 @@
           "predicted": "owner pushback on unwanted goal-setting: 0.21 per 100 owner messages to under 0.05",
           "observed": null,
           "by_family": null,
-          "status": "proposed"
+          "status": "live"
         }
       ],
       "baseline": {
@@ -103,6 +103,20 @@
           "what": "the PR body names the reviewer and its findings; without that line the PR isn't ready",
           "why": "the review left no trace, so a skipped one was only found by the owner asking",
           "predicted": "owner asks whether a required cold read was done: 0.16 per 100 owner messages to 0",
+          "observed": null,
+          "by_family": null,
+          "status": "live"
+        },
+        {
+          "date": "2026-12-07",
+          "commit": "other-agents: Claude cold reads on Opus 5.5, Fable needs credits",
+          "files": [
+            "modules/nixos/agent-skills/other-agents/SKILL.md",
+            "modules/nixos/agent-user-AGENTS.md"
+          ],
+          "what": "the Claude cold-read command pins claude-opus-5-5, the strongest Claude model the plan includes, instead of claude-fable-5-2, and the global rule says 'that the owner's plans include'; in a follow-up commit (other-agents: end the cold-read flags with --), a `--` before the brief, which `--tools` otherwise swallows",
+          "why": "Fable 5.2 fails at once with 'requires usage credits' (seen 2026-12-07 by Codex, rechecked the same day), so a Claude cold read of Codex's work would fall back to Codex's own family, as it did that day; and the command as written never ran a review: claude printed 'Input must be provided' and exited 0",
+          "predicted": "owner asks whether a required cold read was done stays at 0 per 100 owner messages; and Codex PRs that need a cold read name a Claude reviewer in at least 4 of 5, untested if fewer than 3 such PRs in the window",
           "observed": null,
           "by_family": null,
           "status": "proposed"
@@ -129,7 +143,7 @@
           "predicted": "when the skill runs, the owner doesn't ask again for a re-pitch of the same work within their next 2 messages in that session, in at least 4 of 5 uses; untested if it runs fewer than 3 times in the window",
           "observed": null,
           "by_family": null,
-          "status": "proposed"
+          "status": "live"
         }
       ],
       "baseline": {

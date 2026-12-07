@@ -81,7 +81,8 @@ the `other-agents` skill.
 - Before opening a PR or merging yourself, for complicated or sensitive work (instructions,
   hooks, agent-user, deploys, migrations, deletions, or security:
   firewall, ports, secrets, auth, adding or exposing a service), get one
-  cold read by the strongest model of another family, at high effort:
+  cold read by the strongest model of another family that the owner's
+  plans include, at high effort:
   Codex reviews Claude's work, Claude reviews Codex's, and either reviews
   the local model's. If that model is out of usage or unavailable, use
   your own family's strongest; never the local model. Fix what holds up,
