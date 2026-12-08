@@ -82,6 +82,69 @@ local session and unload rather than increasing the limit:
 curl -fsS -X POST http://127.0.0.1:8080/api/models/unload
 ```
 
+## ARC-heavy startup disposition
+
+The default remains the conservative raw `MemAvailable` gate: 24 GiB to start,
+6 GiB while running. On a warm OpenZFS host this can refuse even when much ARC
+is evictable. An ARC-aware accounting prototype passed 22 tests and the affected
+VM, but its one natural configuration-reading task coincided with 2.612 GiB
+swap-out, 0.384 GiB swap-in and 0.507 seconds full-memory PSI over 71.055 seconds
+(peak ten-second pressure average 2.78%). It completed normally and naturally
+reclaimed 23.385 GiB ARC; that does not establish desktop-safe reclaim latency.
+The original checker rejected a valid provider-qualified fallback alias; its
+result and separate adjudication are retained without repeating the model run.
+
+No ARC credit or new knob ships. The tested alternative is archived under
+`~/Agent/scratch/qwen4-trial/arc-assessment/` with source, review and counter
+receipts, patch/base hashes and `disposition.md`. The raw guard is deliberately
+retained as a reclaim-avoidance policy, not a claim that ARC lacks capacity.
+No cap, root parameter, owner process or cache was changed. The reduced trial
+is paused; PR319 is draft pending the owner's startup-policy choice.
+
+Least-change default: accept conservative refusal with automatic ARC. A
+**48 GiB owner-only cap experiment** is an alternative, not proven sufficient
+or selected automatically. It retains more cache than the old Flash-Next-only
+16 GiB setting but can increase filesystem reads. At 21:07 on December 7, ARC
+had regrown to 60.236 GiB and raw available RAM was 12.744 GiB, below admission. A lower
+ARC target may help later ordinary starts; it is not an immediate free-memory
+reservation. Do not manufacture pressure, drop caches or load another model to
+force a favorable result.
+
+If the owner chooses that temporary experiment, capture the actual old effective
+ceiling (the parameter itself may be zero for automatic policy), then:
+
+```sh
+arc_previous_effective_max=$(awk '$1 == "c_max" {print $3}' /proc/spl/kstat/zfs/arcstats)
+printf 'Record rollback ceiling: %s bytes\n' "$arc_previous_effective_max"
+printf '%s\n' 51539607552 | sudo tee /sys/module/zfs/parameters/zfs_arc_max >/dev/null
+rg '^(c_max|c_min|c|size)[[:space:]]' /proc/spl/kstat/zfs/arcstats
+```
+
+Verify effective `c_max` is 51539607552; successful writing alone is insufficient.
+Keep the printed rollback value if closing the shell. Roll back this boot with:
+
+```sh
+printf '%s\n' "$arc_previous_effective_max" | sudo tee /sys/module/zfs/parameters/zfs_arc_max >/dev/null
+rg '^(c_max|c_min|c|size)[[:space:]]' /proc/spl/kstat/zfs/arcstats
+```
+
+Writing zero does not restore the live effective maximum. The tagged setter
+applies only nonzero limits and clamps its target. The versioned manual warns
+that lowering the limit below resident ARC does not itself shrink it without
+memory pressure. No immediate headroom is guaranteed. The explicit prior value
+restores the ceiling; an ordinary later reboot restores automatic initialization if no persistent cap is configured.
+Do not unload ZFS. [Tagged setter](https://raw.githubusercontent.com/openzfs/zfs/zfs-2.4.4/module/os/linux/zfs/arc_os.c),
+[tagged tuning update](https://raw.githubusercontent.com/openzfs/zfs/zfs-2.4.4/module/zfs/arc.c),
+[versioned manual](https://openzfs.github.io/openzfs-docs/man/v2.4/4/zfs.4.html).
+
+Only if ordinary use demonstrates useful starts and acceptable paging/desktop
+behavior should a reviewed torrent change persist
+`boot.kernelParams = [ "zfs.zfs_arc_max=51539607552" ];`.
+Build the host first; the owner handles the live current-boot setting and later
+boot activation. Do not add a cache-shrinking service. If the experiment fails,
+restore the previous ceiling and keep conservative refusal. No additional cap
+or model benchmark matrix is needed merely to make the guard admit.
+
 ## Fallback and activation
 
 The owner reviews/merges the PR and performs the normal root rebuild/switch on
