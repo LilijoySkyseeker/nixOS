@@ -238,6 +238,25 @@ in
 
       programs.starship = {
         enable = true;
+        # 1.28.0 fixes GHSA-pm3v-fg6w-qmc6, GHSA-r2hw-7cvg-2mf3, GHSA-xx2g-fvcw-25r5
+        # TODO: drop when nixos-unstable and nixos-26.05 have starship 1.28.0 or later (NixOS/nixpkgs#598329)
+        package = pkgs-unstable.starship.overrideAttrs (
+          finalAttrs: old: {
+            version = "1.28.0";
+            src = old.src.override {
+              tag = "v${finalAttrs.version}";
+              hash = "sha256-T9jsLabtKJlU4fJgbAyozN81iV9kUSmqFXsYXOpnqEI=";
+            };
+            cargoDeps = pkgs-unstable.rustPlatform.fetchCargoVendor {
+              inherit (finalAttrs) pname version src;
+              hash = "sha256-JaybKwuF/XlJn9kckEgcs7uYhFUrsG6a2tAC+n4PvS4=";
+            };
+            # new in 1.28.0; needs a readline bash, and the build sandbox's has none
+            checkFlags = (old.checkFlags or [ ]) ++ [
+              "--skip=utils::tests::bash_draws_a_prompt_as_the_terminal_is_given_it"
+            ];
+          }
+        );
         settings = {
           add_newline = true;
           palette = "theme";
