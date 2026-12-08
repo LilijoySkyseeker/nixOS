@@ -200,6 +200,19 @@ VRAM was 13.157 GiB off versus 14.088 GiB on. MTP process snapshot showed
 14,123,448 KiB resident/requested VRAM and 0 evicted; GTT was 328,488 KiB. Different
 stochastic outputs limit speed and quality inferences from these two runs.
 
+
+A fresh normal-model short control completed on **2026-12-07 at 21:47 PST**
+for the separate reduced-model comparison. Under CPU28/256K/high/8192/MTP2
+and the original raw RAM guard it passed **8/9 independent checks**. Task 8's
+rate limiter computed `wait_time()` from stale tokens without accounting for
+elapsed refill. It handed off normally with no length response; its own nine
+tests passed after revision, but the independent idle-refill check failed.
+This is a retained coding miss, not a clean nine-task pass or evidence that
+context size or MTP caused it. The earlier CPU16/32K 9/9 and the three passing
+256K long-session checks are separate observations. Receipts:
+`~/Agent/scratch/qwen4-trial/reduced-trial/results.jsonl`,
+`normal-t8-failure.json` and `runs/normal/short/t8/`.
+
 ## Long sessions, capacity and lifecycle
 
 At matched 32K settings, Pi completed all three successive mdtool feature
