@@ -98,15 +98,19 @@ No ARC credit or new knob ships. The tested alternative is archived under
 `~/Agent/scratch/qwen4-trial/arc-assessment/` with source, review and counter
 receipts, patch/base hashes and `disposition.md`. The raw guard is deliberately
 retained as a reclaim-avoidance policy, not a claim that ARC lacks capacity.
-No cap, root parameter, owner process or cache was changed. The reduced trial
-is paused; PR319 is draft pending the owner's startup-policy choice.
+No cap, root parameter, owner process or cache was changed. Automatic ARC and
+conservative admission are the intentional default. Headroom subsequently
+recovered naturally; recurring refusal remains a documented availability
+trade-off. The optional cap experiment is future work if that trade-off proves
+unacceptable, not a readiness gate for PR319. The separate reduced-model trial
+uses the original raw guard and its own coordinated GPU lease.
 
 Least-change default: accept conservative refusal with automatic ARC. A
 **48 GiB owner-only cap experiment** is an alternative, not proven sufficient
 or selected automatically. It retains more cache than the old Flash-Next-only
 16 GiB setting but can increase filesystem reads. At 21:07 on December 7, ARC
-had regrown to 60.236 GiB and raw available RAM was 12.744 GiB, below admission. A lower
-ARC target may help later ordinary starts; it is not an immediate free-memory
+had regrown to 60.236 GiB and raw available RAM was 12.744 GiB, below admission.
+A lower ARC target may help later ordinary starts; it is not an immediate free-memory
 reservation. Do not manufacture pressure, drop caches or load another model to
 force a favorable result.
 
@@ -132,7 +136,8 @@ Writing zero does not restore the live effective maximum. The tagged setter
 applies only nonzero limits and clamps its target. The versioned manual warns
 that lowering the limit below resident ARC does not itself shrink it without
 memory pressure. No immediate headroom is guaranteed. The explicit prior value
-restores the ceiling; an ordinary later reboot restores automatic initialization if no persistent cap is configured.
+restores the ceiling; an ordinary later reboot restores automatic initialization
+if no persistent cap is configured.
 Do not unload ZFS. [Tagged setter](https://raw.githubusercontent.com/openzfs/zfs/zfs-2.4.4/module/os/linux/zfs/arc_os.c),
 [tagged tuning update](https://raw.githubusercontent.com/openzfs/zfs/zfs-2.4.4/module/zfs/arc.c),
 [versioned manual](https://openzfs.github.io/openzfs-docs/man/v2.4/4/zfs.4.html).
