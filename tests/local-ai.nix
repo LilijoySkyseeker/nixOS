@@ -65,6 +65,7 @@ pkgs.testers.runNixOSTest {
 
       machine.wait_for_unit("llama-swap.service")
       machine.wait_for_open_port(8080)
+      assert machine.succeed("systemctl show -P CPUWeight llama-swap").strip() == "20"
 
       with subtest("gamemode hook blocks loads, and its end lifts the block"):
           def status(model):
@@ -77,7 +78,8 @@ pkgs.testers.runNixOSTest {
           machine.succeed("su lilijoy -s /bin/sh -c ${custom.start}")
           active = machine.succeed("curl -sf 127.0.0.1:8080/api/profiles | jq -r .active").strip()
           assert active == "gaming", active
-          assert status("qwen3.8-27b") == "404", "a model loaded while gaming"
+          for model in ["qwen3.8-27b", "qwen4-35b-a3b"]:
+              assert status(model) == "404", f"{model} loaded while gaming"
           machine.succeed("su lilijoy -s /bin/sh -c ${custom.end}")
           active = machine.succeed("curl -sf 127.0.0.1:8080/api/profiles | jq -r .active").strip()
           assert active == "null", active
@@ -89,21 +91,37 @@ pkgs.testers.runNixOSTest {
           cfg = machine.succeed("cat /home/agent/.paseo/config.json")
           # local-pi's Pi lists the local model as its default, from the repo's files
           pi = machine.succeed("jq -r '.agents.providers.\"local-pi\".command[0]' /home/agent/.paseo/config.json").strip()
-          models = machine.succeed(f"runuser -u agent -- env HOME=/home/agent {pi} --list-models")
-          assert "qwen3.8-27b" in models and "local" in models, models
+          models = machine.succeed(f"runuser -u agent -- {pi} --list-models")
+          assert all(name in models for name in ["qwen3.8-27b", "qwen4-35b-a3b", "local"]), models
           pis = machine.succeed("jq -c . /home/agent/.pi/agent/settings.json")
-          assert '"defaultModel":"qwen3.8-27b"' in pis, pis
+          settings = json.loads(pis)
+          assert settings["defaultModel"] == "qwen4-35b-a3b", settings
+          assert settings["compaction"]["modelOverrides"]["local/qwen4-35b-a3b"] == {"reserveTokens":32768,"keepRecentTokens":16384}, settings
+          assert "reserveTokens" not in settings["compaction"], "Qwen3.8 inherited a global override"
+          machine.succeed("${pkgs.nodejs}/bin/node ${./pi-compaction.mjs} ${pkgs.pi-coding-agent}/lib/node_modules/pi-monorepo /home/agent/.pi/agent/settings.json /home/agent/.pi/agent/models.json")
           assert machine.succeed("readlink /home/agent/.pi/agent/AGENTS.md").strip().startswith("/nix/store/")
           # what Pi sends per thinking level, caught by a stub in place of the server
           machine.succeed("mkdir -p /tmp/pihome/.pi/agent && sed s/:8080/:18093/ /home/agent/.pi/agent/models.json > /tmp/pihome/.pi/agent/models.json")
           machine.succeed("${pkgs.python3}/bin/python3 -I ${./pi-request-stub.py} /tmp/req.jsonl >/dev/null 2>&1 &")
           machine.wait_for_open_port(18093)
-          def sent(level):
-              machine.succeed(f"HOME=/tmp/pihome timeout 60 {pi} -p --no-session --model local/qwen3.8-27b --thinking {level} hi </dev/null >/dev/null 2>&1 || true")
-              return json.loads(machine.succeed("tail -1 /tmp/req.jsonl"))
+          def sent(level, model="qwen3.8-27b"):
+              machine.succeed("rm -f /tmp/req.jsonl")
+              machine.succeed(f"PI_CODING_AGENT_DIR=/tmp/pihome/.pi/agent timeout 60 {pi} -p --no-session --model local/{model} --thinking {level} hi </dev/null >/dev/null 2>&1")
+              receipts = machine.succeed("cat /tmp/req.jsonl").strip().splitlines()
+              assert len(receipts) == 1, receipts
+              request = json.loads(receipts[0])
+              assert request["model"] == model, request
+              return request
           off, high = sent("off"), sent("high")
           assert off["chat_template_kwargs"]["enable_thinking"] is False and off["temperature"] == 0.7, off
           assert high["chat_template_kwargs"]["reasoning_effort"] == "xhigh" and high["temperature"] is None, high
+          for level, expected in [("low","low"), ("medium","high"), ("high","high"), ("xhigh","xhigh")]:
+              request = sent(level, "qwen4-35b-a3b")
+              assert request["chat_template_kwargs"]["reasoning_effort"] == expected, request
+              assert request["chat_template_kwargs"]["preserve_thinking"] is True, request
+              assert request["max_completion_tokens"] == 8192, request
+          request = sent("off", "qwen4-35b-a3b")
+          assert request["chat_template_kwargs"]["enable_thinking"] is False and request["temperature"] == 0.7, request
           assert machine.succeed("jq -r .daemon.mcp.injectIntoAgents /home/agent/.paseo/config.json").strip() == "false", cfg
           # the hash comes from the credential, and the merge writes it back over a
           # stale one

@@ -1,10 +1,26 @@
-"""Stands in for llama-server: appends the sampling and template fields of each request to argv[1]."""
-import http.server, json, sys
-class H(http.server.BaseHTTPRequestHandler):
-    def do_POST(s):
-        b = json.loads(s.rfile.read(int(s.headers['content-length'])))
-        keep = {k: b.get(k) for k in ("chat_template_kwargs","temperature","top_p","presence_penalty","reasoning_effort")}
-        open(sys.argv[1],"a").write(json.dumps(keep)+"\n")
-        s.send_response(500); s.end_headers()
-    def log_message(s,*a): pass
-http.server.HTTPServer(("127.0.0.1",18093),H).serve_forever()
+"""Capture Pi's emitted options and complete its request without retries."""
+import http.server
+import json
+import sys
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["content-length"])))
+        keys = ("chat_template_kwargs", "temperature", "top_p", "presence_penalty",
+                "reasoning_effort", "max_completion_tokens", "model")
+        with open(sys.argv[1], "a") as receipt:
+            receipt.write(json.dumps({key: body.get(key) for key in keys}) + "\n")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.end_headers()
+        chunk = {"id": "test", "object": "chat.completion.chunk", "model": body["model"],
+                 "choices": [{"index": 0, "delta": {"role": "assistant", "content": "ok"},
+                              "finish_reason": "stop"}]}
+        self.wfile.write(("data: " + json.dumps(chunk) + "\n\ndata: [DONE]\n\n").encode())
+
+    def log_message(self, *_):
+        pass
+
+
+http.server.HTTPServer(("127.0.0.1", 18093), Handler).serve_forever()
