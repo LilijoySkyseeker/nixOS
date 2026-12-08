@@ -20,13 +20,35 @@ pkgs.testers.runNixOSTest {
   defaults.nixpkgs.overlays = pkgs.overlays;
 
   nodes.machine =
-    { lib, ... }:
+    { lib, config, ... }:
+    let
+      # Keep the declared settings inspectable; replace only GPU children in this VM.
+      stubSettings = pkgs.writeText "local-ai-stub.json" (
+        builtins.toJSON (
+          config.services.llama-swap.settings
+          // {
+            globalTTL = 2; # Exercise idle reload without a five-minute VM wait.
+            models = lib.mapAttrs (
+              _: model:
+              model
+              // {
+                cmd =
+                  "${pkgs.python3}/bin/python3 -I ${./local-ai-backend-stub.py} --port \${PORT} -m "
+                  + (builtins.elemAt (builtins.match ".* -m ([^ ]+) .*" model.cmd) 0);
+              }
+            ) config.services.llama-swap.settings.models;
+          }
+        )
+      );
+    in
     {
       imports = [
         agentUserModule
         localAiModule
       ];
       users.users.lilijoy.isNormalUser = true;
+      systemd.services.llama-swap.serviceConfig.ExecStart =
+        lib.mkForce "${pkgs.lib.getExe pkgs.llama-swap} --config ${stubSettings} --listen 127.0.0.1:8080";
       # paseo 0.15's daemon, its worker and each CLI call outgrow the default 1 GiB
       virtualisation.memorySize = 2048;
       # mirror torrent: iptables firewall backend
@@ -67,6 +89,17 @@ pkgs.testers.runNixOSTest {
       machine.wait_for_open_port(8080)
       assert machine.succeed("systemctl show -P CPUWeight llama-swap").strip() == "20"
 
+      with subtest("declared optional model preserves the normal stack and exclusive router"):
+          declared = json.loads(${builtins.toJSON (builtins.toJSON nodes.machine.services.llama-swap.settings)})
+          assert declared["globalTTL"] == 300 and declared["captureBuffer"] == 0
+          assert all(pin is None for pin in declared["profiles"]["gaming"]["pins"].values())
+          normal = declared["models"]["qwen4-35b-a3b"]["cmd"]
+          optional = declared["models"]["qwen4-35b-a3b-unbound"]["cmd"]
+          assert optional.replace("/qwen4-35b-a3b-unbound/", "/qwen4-35b-a3b/").replace("Qwen4-35B-A3B-Unbound-IQ4_XS", "Qwen4-35B-A3B-UD-IQ4_XS") == normal
+          for required in ["--n-cpu-moe 28", "-c 262144 -np 1", "-ctk q8_0 -ctv q8_0", "--spec-draft-n-max 2", "--no-mmproj-offload"]:
+              assert required in optional, optional
+          assert "--chat-template-kwargs" not in optional
+
       with subtest("gamemode hook blocks loads, and its end lifts the block"):
           def status(model):
               return machine.succeed(
@@ -78,13 +111,29 @@ pkgs.testers.runNixOSTest {
           machine.succeed("su lilijoy -s /bin/sh -c ${custom.start}")
           active = machine.succeed("curl -sf 127.0.0.1:8080/api/profiles | jq -r .active").strip()
           assert active == "gaming", active
-          for model in ["qwen3.8-27b", "qwen4-35b-a3b"]:
+          for model in ["qwen3.8-27b", "qwen4-35b-a3b", "qwen4-35b-a3b-unbound"]:
               assert status(model) == "404", f"{model} loaded while gaming"
           machine.succeed("su lilijoy -s /bin/sh -c ${custom.end}")
           active = machine.succeed("curl -sf 127.0.0.1:8080/api/profiles | jq -r .active").strip()
           assert active == "null", active
-          # no model files in the VM: the load is attempted and fails, it isn't 404
+          # The VM stub can load after gaming; the real GPU path is checked separately.
           assert status("qwen3.8-27b") != "404", "still blocked after the game ended"
+
+      with subtest("optional selection is exclusive, fallback still works, idle unloads"):
+          def selected(model):
+              request = json.dumps({"model":model, "messages":[{"role":"user","content":"hi"}]})
+              body = machine.succeed("curl -sf -m 30 127.0.0.1:8080/v1/chat/completions -H 'content-type: application/json' "
+                  + f"-d '{request}'")
+              return json.loads(json.loads(body)["choices"][0]["message"]["content"])
+          previous = selected("qwen4-35b-a3b")
+          for model in ["qwen4-35b-a3b-unbound", "qwen3.8-27b", "qwen4-35b-a3b"]:
+              current = selected(model)
+              assert f"/{model}/" in current["path"], current
+              machine.wait_until_fails(f"test -d /proc/{previous['pid']}", timeout=15)
+              previous = current
+          machine.wait_until_fails(f"test -d /proc/{previous['pid']}", timeout=15)
+          assert selected("qwen4-35b-a3b")["pid"] != previous["pid"]
+          machine.succeed("curl -sf -X POST 127.0.0.1:8080/api/models/unload")
 
       with subtest("paseo: agent sandbox"):
           machine.wait_for_unit("paseo-agent-config.service")
@@ -92,11 +141,12 @@ pkgs.testers.runNixOSTest {
           # local-pi's Pi lists the local model as its default, from the repo's files
           pi = machine.succeed("jq -r '.agents.providers.\"local-pi\".command[0]' /home/agent/.paseo/config.json").strip()
           models = machine.succeed(f"runuser -u agent -- {pi} --list-models")
-          assert all(name in models for name in ["qwen3.8-27b", "qwen4-35b-a3b", "local"]), models
+          assert all(name in models for name in ["qwen3.8-27b", "qwen4-35b-a3b", "qwen4-35b-a3b-unbound", "local"]), models
           pis = machine.succeed("jq -c . /home/agent/.pi/agent/settings.json")
           settings = json.loads(pis)
           assert settings["defaultModel"] == "qwen4-35b-a3b", settings
           assert settings["compaction"]["modelOverrides"]["local/qwen4-35b-a3b"] == {"reserveTokens":32768,"keepRecentTokens":16384}, settings
+          assert settings["compaction"]["modelOverrides"]["local/qwen4-35b-a3b-unbound"] == {"reserveTokens":32768,"keepRecentTokens":16384}, settings
           assert "reserveTokens" not in settings["compaction"], "Qwen3.8 inherited a global override"
           machine.succeed("${pkgs.nodejs}/bin/node ${./pi-compaction.mjs} ${pkgs.pi-coding-agent}/lib/node_modules/pi-monorepo /home/agent/.pi/agent/settings.json /home/agent/.pi/agent/models.json")
           assert machine.succeed("readlink /home/agent/.pi/agent/AGENTS.md").strip().startswith("/nix/store/")
@@ -115,13 +165,14 @@ pkgs.testers.runNixOSTest {
           off, high = sent("off"), sent("high")
           assert off["chat_template_kwargs"]["enable_thinking"] is False and off["temperature"] == 0.7, off
           assert high["chat_template_kwargs"]["reasoning_effort"] == "xhigh" and high["temperature"] is None, high
-          for level, expected in [("low","low"), ("medium","high"), ("high","high"), ("xhigh","xhigh")]:
-              request = sent(level, "qwen4-35b-a3b")
-              assert request["chat_template_kwargs"]["reasoning_effort"] == expected, request
-              assert request["chat_template_kwargs"]["preserve_thinking"] is True, request
-              assert request["max_completion_tokens"] == 8192, request
-          request = sent("off", "qwen4-35b-a3b")
-          assert request["chat_template_kwargs"]["enable_thinking"] is False and request["temperature"] == 0.7, request
+          for qwen4_model in ["qwen4-35b-a3b", "qwen4-35b-a3b-unbound"]:
+              for level, expected in [("low","low"), ("medium","high"), ("high","high"), ("xhigh","xhigh")]:
+                  request = sent(level, qwen4_model)
+                  assert request["chat_template_kwargs"]["reasoning_effort"] == expected, request
+                  assert request["chat_template_kwargs"]["preserve_thinking"] is True, request
+                  assert request["max_completion_tokens"] == 8192, request
+              request = sent("off", qwen4_model)
+              assert request["chat_template_kwargs"]["enable_thinking"] is False and request["temperature"] == 0.7, request
           assert machine.succeed("jq -r .daemon.mcp.injectIntoAgents /home/agent/.paseo/config.json").strip() == "false", cfg
           # the hash comes from the credential, and the merge writes it back over a
           # stale one

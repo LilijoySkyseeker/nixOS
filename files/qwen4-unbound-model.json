@@ -1,0 +1,47 @@
+{
+  "repository": "nokeepai/Qwen4-35B-A3B-Unbound-GGUF",
+  "revision": "cba214e66a68eb0388dd6573ff7f88d23b64d479",
+  "attribution": "Qwen4-35B-A3B-Unbound by nokeep; derived from Qwen/Qwen4-35B-A3B, quantized by nokeep. Frozen PLE/projector published by Unsloth.",
+  "publisher": "https://nokeep.ai/labs/models/qwen4-unbound/",
+  "configuration": "Tested mixed artifact: Unbound IQ4_XS main + frozen normal PLE and CPU projector. No claim projector is byte-identical to Unbound projector.",
+  "files": [
+    {
+      "repository": "nokeepai/Qwen4-35B-A3B-Unbound-GGUF",
+      "revision": "cba214e66a68eb0388dd6573ff7f88d23b64d479",
+      "path": "IQ4_XS/Qwen4-35B-A3B-Unbound-IQ4_XS-00001-of-00002.gguf",
+      "name": "Qwen4-35B-A3B-Unbound-IQ4_XS-00001-of-00002.gguf",
+      "bytes": 20700930784,
+      "sha256": "dfb310285fe72ed275114a1bb60f0ba230bfdecfcb15fbac90de09e494e35e51"
+    },
+    {
+      "path": "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf",
+      "name": "Qwen4-35B-A3B-Unbound-IQ4_XS-00002-of-00002.gguf",
+      "bytes": 11520258240,
+      "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+      "repository": "unsloth/Qwen4-35B-A3B-GGUF",
+      "revision": "85a51187d937d87d799be9a10fa30732ee31432c"
+    },
+    {
+      "path": "mmproj-BF16.gguf",
+      "name": "mmproj-BF16.gguf",
+      "bytes": 902822144,
+      "sha256": "db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e",
+      "repository": "unsloth/Qwen4-35B-A3B-GGUF",
+      "revision": "85a51187d937d87d799be9a10fa30732ee31432c"
+    },
+    {
+      "path": "NOTICE",
+      "name": "NOTICE",
+      "bytes": 1457,
+      "sha256": "e85133e224f3cb3acdde39cbaecc2f4855cebbc4d08c6a52a2d50fb2cdbfea7c"
+    },
+    {
+      "repository": "unsloth/Qwen4-35B-A3B-GGUF",
+      "revision": "85a51187d937d87d799be9a10fa30732ee31432c",
+      "path": "LICENSE",
+      "name": "LICENSE",
+      "bytes": 11544,
+      "sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a"
+    }
+  ]
+}

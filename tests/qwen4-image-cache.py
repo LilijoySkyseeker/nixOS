@@ -11,11 +11,12 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--url', required=True)
 parser.add_argument('--report', type=Path, required=True)
 parser.add_argument('--context', type=int, default=262144)
+parser.add_argument('--model', default='qwen4-35b-a3b')
 args = parser.parse_args()
 if args.report.exists():
     parser.error('refusing to overwrite a retained receipt')
 image = base64.b64encode((Path(__file__).parent / 'fixtures/local-ai-vision.png').read_bytes()).decode()
-report = {'started': time.time(), 'cases': {}, 'passed': False}
+report = {'started': time.time(), 'model': args.model, 'cases': {}, 'passed': False}
 
 
 def request(path, data=None, method=None):
@@ -30,7 +31,7 @@ def request(path, data=None, method=None):
 
 def chat(messages, maximum=32, vision=False):
     return request('/v1/chat/completions', {
-        'model': 'qwen4-35b-a3b', 'messages': messages, 'max_tokens': maximum,
+        'model': args.model, 'messages': messages, 'max_tokens': maximum,
         'chat_template_kwargs': {'enable_thinking': False},
         'temperature': 0.7 if vision else 0, 'top_p': 0.8 if vision else 1,
         'top_k': 20 if vision else 1, 'presence_penalty': 1.5,

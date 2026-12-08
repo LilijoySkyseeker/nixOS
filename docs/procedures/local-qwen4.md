@@ -34,6 +34,9 @@ The 256K/8K limits are measured operating choices, not the model's native limits
 The response ceiling includes reasoning; the completed capacity runs did not
 hit it. It is not a claim that every task or xhigh response fits within 8192 tokens.
 
+Optional reduced-refusal model: [Unbound qualification and selection](local-qwen4-unbound.md).
+Normal remains the default; the separate optional integration is provisional and draft.
+
 ## Model files and reconstruction
 
 Files are outside the Nix store, in `/srv/models/qwen4-35b-a3b/`, on the existing
