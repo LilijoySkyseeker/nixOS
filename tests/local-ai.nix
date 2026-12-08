@@ -27,7 +27,7 @@ pkgs.testers.runNixOSTest {
         builtins.toJSON (
           config.services.llama-swap.settings
           // {
-            globalTTL = 2; # Exercise idle reload without a five-minute VM wait.
+            globalTTL = 30; # Exercise idle reload without a five-minute VM wait.
             models = lib.mapAttrs (
               _: model:
               model
@@ -100,6 +100,12 @@ pkgs.testers.runNixOSTest {
               assert required in optional, optional
           assert "--chat-template-kwargs" not in optional
 
+      def selected(model):
+          request = json.dumps({"model":model, "messages":[{"role":"user","content":"hi"}]})
+          body = machine.succeed("curl -sf -m 30 127.0.0.1:8080/v1/chat/completions -H 'content-type: application/json' "
+              + f"-d '{request}'")
+          return json.loads(json.loads(body)["choices"][0]["message"]["content"])
+
       with subtest("gamemode hook blocks loads, and its end lifts the block"):
           def status(model):
               return machine.succeed(
@@ -107,8 +113,10 @@ pkgs.testers.runNixOSTest {
                   "-H 'content-type: application/json' "
                   f"""-d '{{"model":"{model}","messages":[{{"role":"user","content":"hi"}}]}}'"""
               ).strip()
+          gaming_child = selected("qwen4-35b-a3b-unbound")
           # the hooks run as the user who started the game
           machine.succeed("su lilijoy -s /bin/sh -c ${custom.start}")
+          machine.fail(f"test -d /proc/{gaming_child['pid']}")
           active = machine.succeed("curl -sf 127.0.0.1:8080/api/profiles | jq -r .active").strip()
           assert active == "gaming", active
           for model in ["qwen3.8-27b", "qwen4-35b-a3b", "qwen4-35b-a3b-unbound"]:
@@ -120,18 +128,13 @@ pkgs.testers.runNixOSTest {
           assert status("qwen3.8-27b") != "404", "still blocked after the game ended"
 
       with subtest("optional selection is exclusive, fallback still works, idle unloads"):
-          def selected(model):
-              request = json.dumps({"model":model, "messages":[{"role":"user","content":"hi"}]})
-              body = machine.succeed("curl -sf -m 30 127.0.0.1:8080/v1/chat/completions -H 'content-type: application/json' "
-                  + f"-d '{request}'")
-              return json.loads(json.loads(body)["choices"][0]["message"]["content"])
           previous = selected("qwen4-35b-a3b")
           for model in ["qwen4-35b-a3b-unbound", "qwen3.8-27b", "qwen4-35b-a3b"]:
               current = selected(model)
               assert f"/{model}/" in current["path"], current
-              machine.wait_until_fails(f"test -d /proc/{previous['pid']}", timeout=15)
+              machine.fail(f"test -d /proc/{previous['pid']}")
               previous = current
-          machine.wait_until_fails(f"test -d /proc/{previous['pid']}", timeout=15)
+          machine.wait_until_fails(f"test -d /proc/{previous['pid']}", timeout=45)
           assert selected("qwen4-35b-a3b")["pid"] != previous["pid"]
           machine.succeed("curl -sf -X POST 127.0.0.1:8080/api/models/unload")
 

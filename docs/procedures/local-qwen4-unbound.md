@@ -17,11 +17,14 @@ After qualification, owner review/merge, file preparation and normal NixOS
 activation, select explicitly:
 
 ```sh
-pi --model local/qwen4-35b-a3b-unbound --thinking high
+local_pi=$(jq -er '.agents.providers."local-pi".command[0]' /home/agent/.paseo/config.json)
+"$local_pi" --model local/qwen4-35b-a3b-unbound --thinking high
 ```
 
-`pi --model local/qwen4-35b-a3b --thinking high` selects normal again;
-`pi --model local/qwen3.8-27b` selects the existing fallback. Omit `--model` to
+`"$local_pi" --model local/qwen4-35b-a3b --thinking high` selects normal again;
+`"$local_pi" --model local/qwen3.8-27b` selects the existing fallback. This uses
+the managed absolute executable because `pi` need not be on the shell PATH.
+Omit `--model` to
 keep the normal default. No new Paseo provider, port, daemon, credential,
 firewall rule or cache policy is needed. A selection unloads the previous model;
 these are alternative backends, not concurrent GPU loads.
@@ -60,8 +63,11 @@ python3 -I files/fetch-qwen4.py /srv/models/qwen4-35b-a3b
 The shared helper locks the destination, resumes `.part` files, verifies complete
 bytes/hashes before rename, refuses to overwrite a mismatched existing file, and
 replaces `provenance.json` atomically. To reuse already tested local bytes, first
-place them under the corresponding complete `.part` names in the new directory;
-the same helper verifies/publishes them without a new download. Do not copy them
+use `cp -L` to copy them to corresponding complete `.part` names in the new
+directory; dereference the scratch PLE/projector symlinks so the installation
+contains regular files. The same helper verifies/publishes them without a new
+download. An existing provenance receipt binds the destination model identity;
+a different model manifest is rejected before any model-file write. Do not copy them
 over live final filenames or select the optional model before successful
 verification of **all** files. Do not delete the normal model or its backup.
 
@@ -164,9 +170,19 @@ Primary source research and license/provenance receipts:
    against normal/Unbound/SC117, retain failures, inspect finals and check toy code.
    If all answer again, report no demonstrated hard-refusal benefit; no expansion
    until finding a winner.
-3. Inspect/smoke the actual declared model ID, parameters, preserved reasoning,
-   cache/media behavior, gaming and exclusive switch on the final evaluated stack
-   when the GPU window permits. The existing media control accepts the new ID:
+3. Before production-path preparation, inspect/smoke the evaluated declared model
+   ID, parameters, reasoning, cache/media, isolated gaming profile and exclusive
+   switch in a temporary loopback router. Copy its evaluated configuration and
+   change **only** the normal/Unbound artifact paths to the already verified
+   scratch main, proper-basename PLE and frozen projector. Keep runtime/guard,
+   model IDs and flags unchanged; use the existing temporary listen/audit ports
+   and point only the generated Pi provider baseURL at that isolated audit URL.
+   Preserve all Pi mappings/budgets/compaction settings. Record artifact-path and
+   loopback-endpoint substitutions plus full before/during/after counters. Leave production-path
+   verification pending until file preparation. No production8080/profile or
+   global gaming marker is changed by this isolated smoke. It runs only when
+   original fresh admission and the coordinated GPU window permit.
+   The existing media control accepts the new ID:
 
    ```sh
    python3 -I tests/qwen4-image-cache.py --url http://127.0.0.1:11443 --model qwen4-35b-a3b-unbound --report /path/to/new-receipt.json
@@ -175,8 +191,9 @@ Primary source research and license/provenance receipts:
    This is not another all-model quality suite. The immutable original trial
    fixture remains frozen separately; this parameterized control retains its
    default normal ID and exact assertions.
-4. Prepare model files only after qualification/choice and real resource admission;
-   leave the PR draft until required checks/data are complete. Owner merges and
+4. After isolated qualification/choice and real resource admission, prepare model
+   files and verify the production-path command against those exact bytes without
+   changing the default. Leave the PR draft until required checks/data are complete. Owner merges and
    performs activation; actual daytime/game acceptance remains theirs.
 
 The reduced-refusal choice is optional and provisional. Normal activation is not

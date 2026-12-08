@@ -145,5 +145,26 @@ class ModelFetch(unittest.TestCase):
                             str(self.root / 'models')], check=True, capture_output=True)
             self.assertEqual(json.loads((self.root / 'models/provenance.json').read_text()), expected)
 
+    def test_wrong_normal_manifest_preserves_optional_identity_before_writes(self):
+        optional = json.loads(json.dumps(self.manifest))
+        optional['repository'] = 'optional/model'
+        optional['files'][0]['name'] = 'optional-weights.gguf'
+        destination = self.root / 'models'
+        (destination / 'optional-weights.gguf').write_bytes(b'ABC')
+        receipt = destination / 'provenance.json'
+        previous = json.dumps(optional, separators=(',', ':'))
+        receipt.write_text(previous)
+        spec = importlib.util.spec_from_file_location('fetch', self.root / 'fetch.py')
+        fetch = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(fetch)
+        with patch.object(fetch.urllib.request, 'urlopen') as opened:
+            with self.assertRaisesRegex(SystemExit, 'Conflicting model provenance'):
+                fetch.main(destination)
+        opened.assert_not_called()
+        self.assertEqual(receipt.read_text(), previous)
+        self.assertEqual((destination / 'optional-weights.gguf').read_bytes(), b'ABC')
+        self.assertFalse((destination / 'weights.gguf').exists())
+        self.assertFalse((destination / '.provenance.json.tmp').exists())
+
 
 unittest.main()

@@ -15,6 +15,12 @@ def verified(path, entry):
         return hashlib.file_digest(stream, "sha256").hexdigest() == entry["sha256"]
 
 
+def identity(manifest):
+    return (manifest["repository"], sorted(
+        (entry["name"], entry["bytes"], entry["sha256"]) for entry in manifest["files"]
+    ))
+
+
 def main(destination, manifest_path=None):
     manifest_path = manifest_path or Path(__file__).with_name("qwen4-model.json")
     manifest = json.loads(manifest_path.read_text())
@@ -22,6 +28,15 @@ def main(destination, manifest_path=None):
     # Keep the verified file immutable to other instances until publication ends.
     with (destination / ".fetch.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        receipt = destination / "provenance.json"
+        if receipt.exists():
+            try:
+                previous = json.loads(receipt.read_text())
+                matches = identity(previous) == identity(manifest)
+            except (ValueError, KeyError, TypeError):
+                raise SystemExit(f"Unrecognized provenance; left untouched: {receipt}") from None
+            if not matches:
+                raise SystemExit(f"Conflicting model provenance; use its manifest or a new directory: {receipt}")
         destination.chmod(0o755)
         for entry in manifest["files"]:
             target = destination / entry["name"]
@@ -51,7 +66,6 @@ def main(destination, manifest_path=None):
             partial.chmod(0o644)
             partial.rename(target)
             print(f"Verified {target}", flush=True)
-        receipt = destination / "provenance.json"
         pending_receipt = destination / ".provenance.json.tmp"
         pending_receipt.write_text(json.dumps(manifest, indent=2) + "\n")
         pending_receipt.chmod(0o644)
