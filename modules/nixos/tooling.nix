@@ -47,12 +47,7 @@ _: {
               yaml.enable = true;
               html.enable = true;
               css.enable = true;
-              docker = {
-                enable = true;
-                # hadolint 2.15.1 fails to build in nixos-unstable (its spdx 1.1.0.1 rejects Cabal-syntax 3.14)
-                # TODO: drop when nixos-unstable's hadolint builds (cache.nixos.org has it)
-                extraDiagnostics.enable = false;
-              };
+              docker.enable = true;
             };
             lsp.formatOnSave = true;
             lsp.trouble.enable = true;
