@@ -1,6 +1,7 @@
 // paseo-resume: continue a Claude or Codex agent whose turn stopped on a usage limit,
 // once a fresh usage report for its account shows the quota back.
 // usage: node resume-after-limit.mjs <paseo package>
+import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -89,21 +90,50 @@ export async function poll(client, { trusted = trustedWorkspaces, sentAt = new M
   }
 }
 
+// connect as the CLI's connectToDaemon does for the local instance (PASEO_HOME),
+// importing the files that @getpaseo/client/node/lean and
+// @getpaseo/server/daemon-files export: the CLI's own dist is bundled into
+// hashed chunks since 0.18.2
+async function connect(lib, clientId) {
+  const { createLeanHostClient } = await import(`${lib}/packages/client/dist/node/lean.js`);
+  const { waitForDaemonReady, resolvePaseoHome, readLocalCredentialForTarget } = await import(
+    `${lib}/packages/server/dist/server/server/daemon-files.js`
+  );
+  const home = resolvePaseoHome({ PASEO_HOME: process.env.PASEO_HOME });
+  const { listen } = await waitForDaemonReady(home, { timeoutMs: 15_000 });
+  const password = process.env.PASEO_PASSWORD || undefined;
+  const client = createLeanHostClient(listen, {
+    clientId,
+    clientType: 'cli',
+    ...(password
+      ? { password }
+      : { localCredential: () => readLocalCredentialForTarget(home, listen) ?? undefined }),
+    connectTimeoutMs: 15_000,
+    reconnect: { enabled: false },
+  });
+  try {
+    await client.connect();
+    return client;
+  } catch (err) {
+    await client.close().catch(() => {});
+    throw err;
+  }
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [lib] = process.argv.slice(2);
-  const { connectToDaemon } = await import(`${lib}/packages/cli/dist/utils/client.js`);
-  const { selectDaemonTarget } = await import(`${lib}/packages/cli/dist/utils/daemon-target.js`);
-  // paseo.service is up before its socket is: retry a failed connect here, so the
-  // unit doesn't fail during a switch; any other error exits and systemd restarts it
+  const clientId = `cid_${randomUUID().replace(/-/g, '')}`;
+  // paseo.service is up before its socket is: retry a failed connect for a minute,
+  // so the unit doesn't fail during a switch; then exit and systemd restarts it
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const sentAt = new Map();
   for (let polls = 0; ; polls++) {
     let client;
     for (let tries = 1; !client; tries++) {
       try {
-        client = await connectToDaemon({ target: selectDaemonTarget({}, process.env, true) });
+        client = await connect(lib, clientId);
       } catch (err) {
-        if (err?.code !== 'DAEMON_NOT_RUNNING' || tries >= 12) throw err;
+        if (tries >= 12) throw err;
         await sleep(5_000);
       }
     }
