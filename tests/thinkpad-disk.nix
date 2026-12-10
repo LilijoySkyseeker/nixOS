@@ -111,18 +111,15 @@ let
     };
 
   # generation 2: the same system on a newer kernel, as after an update
-  newKernelSystem = pkgs.nixos [ targetModule ];
+  newKernelSystem = pkgs.nixos [
+    targetModule
+    { boot.kernelPackages = pkgs.linuxPackages_latest; }
+  ];
 
-  # generation 1, carrying generation 2 so the target's own nix can --set it.
-  # No kernel newer than the default (6.18) has zfs support today (7.2 is
-  # gone, 7.3 unsupported), so generation 1 steps back to the previous LTS.
-  # TODO: drop when zfs supports linuxPackages_latest (7.3); then generation 2 takes it
+  # generation 1, carrying generation 2 so the target's own nix can --set it
   targetSystem = pkgs.nixos [
     targetModule
-    {
-      boot.kernelPackages = pkgs.linuxPackages_6_12;
-      system.extraDependencies = [ newKernelSystem.toplevel ];
-    }
+    { system.extraDependencies = [ newKernelSystem.toplevel ]; }
   ];
 
   oldKernel = targetSystem.config.boot.kernelPackages.kernel.version;
