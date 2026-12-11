@@ -23,7 +23,7 @@ def reason(starting=False):
     if GAMING.exists():
         return "gaming active"
     vram, ram = resources()
-    if ram < (24 if starting else 6) * GIB:
+    if ram < 6 * GIB:
         return "host RAM headroom exhausted"
     if vram > (8 if starting else 22) * GIB:
         return VRAM_BUSY

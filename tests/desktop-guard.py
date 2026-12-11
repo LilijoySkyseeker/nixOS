@@ -49,10 +49,27 @@ class DesktopGuard(unittest.TestCase):
         self.assertFalse((self.root / "started").exists())
 
     def test_low_ram_declines_without_starting_child(self):
-        guard.resources = lambda: (9 * guard.GIB, 23 * guard.GIB)
+        guard.resources = lambda: (0, 5 * guard.GIB)
         with patch.object(guard.time, "sleep", side_effect=AssertionError("low RAM must not wait")):
             self.assertEqual(guard.main(self.command), 1)
         self.assertFalse((self.root / "started").exists())
+
+    def test_start_accepts_six_gib_without_an_extra_cache_reservation(self):
+        guard.resources = lambda: (0, 6 * guard.GIB)
+        self.assertEqual(guard.main([sys.executable, "-c", "raise SystemExit(7)"]), 7)
+
+    def test_running_child_stops_on_low_ram(self):
+        ram = self.root / "available-ram"
+        ram.write_text(str(32 * guard.GIB))
+        guard.resources = lambda: (0, int(ram.read_text()))
+        timer = threading.Timer(0.3, lambda: ram.write_text(str(5 * guard.GIB)))
+        timer.start()
+        try:
+            self.assertEqual(guard.main(self.command), 1)
+            self.assertTrue((self.root / "started").exists())
+            self.assert_child_reaped()
+        finally:
+            timer.join()
 
     def test_busy_desktop_declines_without_starting_child(self):
         (self.root / "mem_info_vram_used").write_text(str(9 * guard.GIB))

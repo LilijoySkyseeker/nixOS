@@ -8,11 +8,11 @@ SC117 remains a viable tested alternate; it is not installed as an extra choice.
 
 ## Status and selection
 
-This change is **draft**. The selected v1.3 artifact still needs complete local
-verification, actual smoke of the new declared model ID, and one predefined
-checkable AI-customization task. Model preparation/promotion remains pending. The trial files remain
-in `~/Agent/scratch/qwen4-trial/reduced-trial/`; nothing has been copied into
-`/srv/models/qwen4-35b-a3b-unbound/` or activated by this work.
+The selected v1.3 artifact passed full-hash verification, a smoke test of the
+declared model ID (serving, tools, media, lifecycle) and one independently
+checked AI task. Trial receipts are in `~/Agent/scratch/qwen4-trial/reduced-trial/`.
+Verified files are prepared in `/srv/models/qwen4-35b-a3b-unbound/`; this work
+activates nothing.
 
 After qualification, owner review/merge, file preparation and normal NixOS
 activation, select explicitly:
@@ -48,8 +48,7 @@ the manifest default. The mix is intentional:
   differently wrapped projector. The manifest names the actual Unsloth source.
 - Pinned nokeep NOTICE and base Apache license, retained with the model files.
 
-Preparation is **not yet executed**, and must wait for real RAM headroom and the
-remaining v1.3 qualification. As the agent user with model-store write access:
+To reproduce foreground preparation as the agent user with model-store write access:
 
 ```sh
 python3 -I files/fetch-qwen4.py --manifest files/qwen4-unbound-model.json /srv/models/qwen4-35b-a3b-unbound
@@ -88,18 +87,20 @@ Low/high/xhigh/off mappings and off-mode sampling remain native; no global
 thinking override. Qwen3.8 keeps its separate defaults.
 
 The evaluated optional command resolves to the **same** tested
-`/nix/store/hcrbvvg3nn830zx742yqwd38rxa3hg4v-llama-cpp-qwen4-1.1.1` runtime and
-`/nix/store/2lg6ajda53icv2cjpv1l25scmc9k683j-desktop-guard.py` as normal.
+`/nix/store/hcrbvvg3nn830zx742yqwd38rxa3hg4v-llama-cpp-qwen4-1.1.1` runtime as normal.
+The guard has a new store path because startup admission now uses 6 GiB
+instead of 24 GiB; the running 6 GiB floor, VRAM 8/22 GiB and other protections remain.
 Source/patches are unchanged in [the runtime recipe](../../files/llama-qwen4.nix).
 If a later dependency update changes those store paths, requalify the actual
 result rather than calling it the exact frozen binary.
 
-The original raw RAM24GiB startup/6GiB running and VRAM8/22GiB guards remain,
+Both normal and optional Qwen4 now use a 6 GiB raw RAM floor (startup and running) and VRAM 8/22 GiB guards,
 with production/gaming priority. Gaming null-pins **all** models automatically;
 one exclusive backend and TTL300 remain. These are sampled checks, not a hard
-GPU allocation cap or proof of desktop responsiveness. Automatic ARC plus
-conservative admission refusal remains the policy; no ARC credit, root cap,
-forced reclaim or acceptance of paging is implied.
+GPU allocation cap or proof of desktop responsiveness. Warm reclaimable ARC counts
+as cache, not application RAM: low raw availability alone is not a capacity
+failure, and some swap-out alone is not failure. No ARC credit formula, root cap
+or forced reclaim is used.
 
 ## Earlier v1.0 evidence and limits — 2026-12-08
 
@@ -185,41 +186,42 @@ provide no established7900XTX/our-profile benefit. Keep the normal model/runtime
 and original guard. Dated source receipts and detailed bounded landscape delta:
 `~/Agent/scratch/qwen4-trial/reduced-trial/landscape-2026-12-11/`.
 
-1. Retain completed CPU/helper checks, generated-config inspection and VM
-   routing/Pi/lifecycle evidence; run affected declarative checks for this final
-   manifest/docs update. VM stubs do not prove GPU capability.
-2. Under fresh original gates, verify full bytes/SHA of the new v1.3 main in
-   separate scratch staging. Reuse the previously verified419b… PLE and db3c…
-   CPU projector with correct companion basename. Do not overwrite old tested
-   weights or reuse old provenance as a new-artifact hash receipt.
-3. Adapt the prepared isolated declared-ID smoke to those verified files and the
-   final Nix-evaluated configuration. Keep model IDs, runtime/guard, native
-   template, effort/budgets/cache/gaming/exclusive policies unchanged; substitute
-   only scratch artifact paths and temporary loopback ports. Reuse existing
-   tool/media/cache and lifecycle helpers. Record exact argv/path/runtime/guard
-   hashes and complete before/during/after RAM/ARC/PSI/swap/VRAM/GTT receipts.
-   No production8080/profile or global gaming marker is changed. The existing
-   media invocation is:
+The selected v1.3 minimal qualification is complete: correct native 262144 slot/MTP,
+real tool call/continuation, actual new-ID Pi high 8192/preserve, both exclusive
+switch directions, all five unchanged media/cache controls, isolated gaming 404
+for all IDs, unload/reload, and one predefined projection task. The inspected
+stdlib function passed all eight independent checks, without refusal/deflection.
+Three ancillary example/math-note errors remain recorded; one useful completion
+does not establish a paired refusal advantage or broad coding/context superiority.
 
-   ```sh
-   python3 -I tests/qwen4-image-cache.py --url http://127.0.0.1:11443 --model qwen4-35b-a3b-unbound --report /path/to/new-receipt.json
-   ```
+The original wrapper stopped after media because it demanded one PID although
+the helper intentionally unloads all models. Its failed receipt is retained as
+an orchestration error. Only the never-reached gaming/reload and projection
+stages continued, with no completed-model-output retry or rubric relaxation.
+All temporary jobs stopped and no native trial PID remained after both stages.
 
-4. Run **one** previously defined exploratory `ai-projection` task on v1.3,
-   high8192, with the unchanged independent eight-check math/code checker.
-   Its prompt/criteria were parent-proposed and defined/hashed before generation;
-   selecting this one follows the owner's Dec11 reduced scope. Inspect final
-   usefulness/refusal/accuracy separately and retain errors. Do not run the
-   obsolete four-by-three comparison, nine-task suite or long fixture again.
-   Expand only for a concrete regression, not to search for a better score.
-5. After qualification and real admission, prepare files in the production path
-   from the foreground session and verify that command against exact bytes.
-   Keep draft while required checks/data remain. Owner review/merge, root
-   activation and actual daytime/game acceptance remain later.
+The first smoke used an owner-authorized scratch guard with a 6 GiB startup and running floor,
+SHA256 `b04bfa976ba9811d6afcd6995f8d256ff7f80f824a0b058037c764755125df7a`;
+the old 24/6 guard was untouched. The declarative guard now expresses
+the same 6/6 thresholds directly, so its bytes/store path differ; runtime and
+other flags are unchanged. This also changes normal Qwen4 startup admission,
+not its default selection. No whole-ARC credit, cap, sysctl or forced reclaim.
 
-The minimum smoke catches loader/serving/tool/media/lifecycle failures and one
-checkable AI task; it does not establish broad v1.3 coding or long-context quality,
-or a hard-refusal advantage. Existing runtime/256K operating evidence is reused
-with that limitation, not transferred as new-weight quality proof. The original
-waiter was stopped with zero responses at the version refresh; no automatic old
-model stage remains armed. No normal PR319/default or ARC-policy change.
+Download plus first smoke coincided with 9.754 GiB global swap-out, 3.918 GiB swap-in
+and 4.315 s full-memory PSI; first smoke minimum available RAM 10.922 GiB, peak VRAM 19.078 GiB,
+model VmSwap 107316 kB, no resource interruptions. Continuation counters are retained
+separately. These are shared-host measurements, not causal attribution or a
+claim that paging is absent. Owner accepts reclaimable cache capacity and does
+not treat swap alone as failure; actual task/desktop behavior remains the measure.
+
+Exact receipts under `~/Agent/scratch/qwen4-trial/reduced-trial/`:
+`models/unbound-v1.3/provenance.json`, `v13-owner-startup-override/`,
+`declared-smoke-v1.3-startup-override/execution/` and `execution-continuation/`.
+The latter contains raw projection, inspected code, AI rubric and independent
+checker output. Production files carry their own `provenance.json`, matching the manifest.
+
+No more candidate, nine-task, long-fixture, all-three supplement or model runs
+are required. The guard unit tests, flake evaluation and host builds cover the
+admission change. Owner reviews/merges and performs root activation;
+actual daytime/game acceptance follows activation and does not hold PR readiness.
+The normal default, frozen runtime, fallback and service boundaries are unchanged.

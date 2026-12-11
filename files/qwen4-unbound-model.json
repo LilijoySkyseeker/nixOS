@@ -3,7 +3,7 @@
   "revision": "9d7d7a9d4d913c358be99a4e760ad3e44bdc8c09",
   "attribution": "Qwen4-35B-A3B-Unbound by nokeep; derived from Qwen/Qwen4-35B-A3B, quantized by nokeep. Frozen PLE/projector published by Unsloth.",
   "publisher": "https://nokeep.ai/labs/models/qwen4-unbound/",
-  "configuration": "Selected v1.3 candidate: Unbound IQ4_XS main + frozen normal PLE and CPU projector; actual v1.3 qualification pending. Older v1.0 quality results do not qualify these weights. Projector reuse is publisher-supported, not byte identity with Unbound projector.",
+  "configuration": "Selected v1.3 mixed artifact: Unbound IQ4_XS main + frozen normal PLE and CPU projector. Minimal serving/tool/media/lifecycle and one independently checked toy AI task passed; older v1.0 broad quality results remain separate. Projector reuse is publisher-supported, not byte identity with Unbound projector.",
   "files": [
     {
       "repository": "nokeepai/Qwen4-35B-A3B-Unbound-GGUF",
