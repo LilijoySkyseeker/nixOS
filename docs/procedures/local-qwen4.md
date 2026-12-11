@@ -34,6 +34,9 @@ The 256K/8K limits are measured operating choices, not the model's native limits
 The response ceiling includes reasoning; the completed capacity runs did not
 hit it. It is not a claim that every task or xhigh response fits within 8192 tokens.
 
+Optional reduced-refusal model: [Unbound qualification and selection](local-qwen4-unbound.md).
+Normal remains the default; the separate optional integration is provisional and draft.
+
 ## Model files and reconstruction
 
 Files are outside the Nix store, in `/srv/models/qwen4-35b-a3b/`, on the existing
@@ -61,8 +64,8 @@ hook lifts the block. Every model, including Qwen4, gets a null gaming-profile
 pin automatically. Games must run through `gamemoderun`, as before.
 
 An immutable parent of the Qwen4 process also declines loading when the gaming
-marker exists, global VRAM exceeds 8 GiB, or host available RAM is below 24 GiB. The RAM admission threshold covers the
-measured roughly 12 GiB available-memory drop plus the running reserve and margin.
+marker exists, global VRAM exceeds 8 GiB, or host available RAM is below 6 GiB. Startup and running use the same 6 GiB
+floor; warm reclaimable ARC is cache capacity, not an extra 24 GiB reservation.
 It allows up to three seconds for VRAM readings to settle after router unload
 before declining; gaming and low RAM still decline immediately.
 It stops its child at global VRAM above 22 GiB, host RAM below 6 GiB, gaming, or
@@ -82,73 +85,32 @@ local session and unload rather than increasing the limit:
 curl -fsS -X POST http://127.0.0.1:8080/api/models/unload
 ```
 
-## ARC-heavy startup disposition
+## ARC-heavy startup disposition — 2026-12-11
 
-The default remains the conservative raw `MemAvailable` gate: 24 GiB to start,
-6 GiB while running. On a warm OpenZFS host this can refuse even when much ARC
-is evictable. An ARC-aware accounting prototype passed 22 tests and the affected
-VM, but its one natural configuration-reading task coincided with 2.612 GiB
-swap-out, 0.384 GiB swap-in and 0.507 seconds full-memory PSI over 71.055 seconds
-(peak ten-second pressure average 2.78%). It completed normally and naturally
-reclaimed 23.385 GiB ARC; that does not establish desktop-safe reclaim latency.
-The original checker rejected a valid provider-qualified fallback alias; its
-result and separate adjudication are retained without repeating the model run.
+Both normal and optional Qwen4 use the existing 6 GiB raw `MemAvailable` floor
+at startup and while running. The earlier additional 24 GiB startup threshold is
+removed at the owner's direction: warm reclaimable ARC alone is not evidence
+that a model cannot fit. Some swap-out alone is not failure. This changes
+admission for both entries, not the normal default model or inference runtime.
+Startup VRAM 8 GiB / running 22 GiB, gaming, production priority, exclusivity and child
+cleanup remain. No ARC credit/formula, root cap, sysctl or cache policy changes.
+We do not count the entire ARC as instantly free, including dirty/pinned memory.
 
-No ARC credit or new knob ships. The tested alternative is archived under
-`~/Agent/scratch/qwen4-trial/arc-assessment/` with source, review and counter
-receipts, patch/base hashes and `disposition.md`. The raw guard is deliberately
-retained as a reclaim-avoidance policy, not a claim that ARC lacks capacity.
-No cap, root parameter, owner process or cache was changed. Automatic ARC and
-conservative admission are the intentional default. Headroom subsequently
-recovered naturally; recurring refusal remains a documented availability
-trade-off. The optional cap experiment is future work if that trade-off proves
-unacceptable, not a readiness gate for PR319. The separate reduced-model trial
-uses the original raw guard and its own coordinated GPU lease.
+The owner-authorized v1.3 trial used a scratch guard with a 6 GiB startup/running floor,
+otherwise the original guard. It completed tool/media/cache/serving and one
+independently checked AI task. Download and first smoke together coincided with
+9.754 GiB global swap-out, 3.918 GiB swap-in and 4.315 s full-memory PSI. Sampled first
+smoke peaked 19.078 GiB VRAM, minimum 10.922 GiB available RAM and 107316 kB model
+VmSwap; no resource interruption. ARC shrank naturally; shared global counters
+do not establish model causality or owner desktop responsiveness. Detailed
+qualification and continuation receipts: [optional-model procedure](local-qwen4-unbound.md).
 
-Least-change default: accept conservative refusal with automatic ARC. A
-**48 GiB owner-only cap experiment** is an alternative, not proven sufficient
-or selected automatically. It retains more cache than the old Flash-Next-only
-16 GiB setting but can increase filesystem reads. At 21:07 on December 7, ARC
-had regrown to 60.236 GiB and raw available RAM was 12.744 GiB, below admission.
-A lower ARC target may help later ordinary starts; it is not an immediate free-memory
-reservation. Do not manufacture pressure, drop caches or load another model to
-force a favorable result.
-
-If the owner chooses that temporary experiment, capture the actual old effective
-ceiling (the parameter itself may be zero for automatic policy), then:
-
-```sh
-arc_previous_effective_max=$(awk '$1 == "c_max" {print $3}' /proc/spl/kstat/zfs/arcstats)
-printf 'Record rollback ceiling: %s bytes\n' "$arc_previous_effective_max"
-printf '%s\n' 51539607552 | sudo tee /sys/module/zfs/parameters/zfs_arc_max >/dev/null
-rg '^(c_max|c_min|c|size)[[:space:]]' /proc/spl/kstat/zfs/arcstats
-```
-
-Verify effective `c_max` is 51539607552; successful writing alone is insufficient.
-Keep the printed rollback value if closing the shell. Roll back this boot with:
-
-```sh
-printf '%s\n' "$arc_previous_effective_max" | sudo tee /sys/module/zfs/parameters/zfs_arc_max >/dev/null
-rg '^(c_max|c_min|c|size)[[:space:]]' /proc/spl/kstat/zfs/arcstats
-```
-
-Writing zero does not restore the live effective maximum. The tagged setter
-applies only nonzero limits and clamps its target. The versioned manual warns
-that lowering the limit below resident ARC does not itself shrink it without
-memory pressure. No immediate headroom is guaranteed. The explicit prior value
-restores the ceiling; an ordinary later reboot restores automatic initialization
-if no persistent cap is configured.
-Do not unload ZFS. [Tagged setter](https://raw.githubusercontent.com/openzfs/zfs/zfs-2.4.4/module/os/linux/zfs/arc_os.c),
-[tagged tuning update](https://raw.githubusercontent.com/openzfs/zfs/zfs-2.4.4/module/zfs/arc.c),
-[versioned manual](https://openzfs.github.io/openzfs-docs/man/v2.4/4/zfs.4.html).
-
-Only if ordinary use demonstrates useful starts and acceptable paging/desktop
-behavior should a reviewed torrent change persist
-`boot.kernelParams = [ "zfs.zfs_arc_max=51539607552" ];`.
-Build the host first; the owner handles the live current-boot setting and later
-boot activation. Do not add a cache-shrinking service. If the experiment fails,
-restore the previous ceiling and keep conservative refusal. No additional cap
-or model benchmark matrix is needed merely to make the guard admit.
+The declared guard has the same 6 GiB startup/running threshold and unchanged
+other protections as that temporary trial; the new Nix-store path is recorded
+separately. No model run is repeated just for that equivalent threshold expression.
+Actual daytime/game acceptance remains the owner's observation after activation.
+The superseded ARC-credit prototype/48GiB cap proposal stays archived in
+`~/Agent/scratch/qwen4-trial/arc-assessment/`; it is not shipped or required.
 
 ## Fallback and activation
 
@@ -324,7 +286,7 @@ stop. That is an estimate, not a concurrent daytime measurement. Session peak
 process RSS was 31.73 GiB at 128K and 26.84 GiB at 256K, largely mapped files;
 minimum available host RAM was 40.24 and 45.03 GiB respectively, with no process
 swap observed. These different workloads do not isolate a host-RAM scaling law.
-The 128K run's roughly 12 GiB available-memory drop informed the 24 GiB startup
+The 128K run's roughly 12 GiB available-memory drop informed the former 24 GiB startup
 admission threshold. More CPU experts buy GPU margin at the cost of CPU work;
 the existing service's CPUWeight 20 preserves desktop priority under contention.
 

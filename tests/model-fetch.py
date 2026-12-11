@@ -122,5 +122,49 @@ class ModelFetch(unittest.TestCase):
         self.assertEqual(receipt.read_text(), previous)
         self.assertEqual(json.loads((destination / '.provenance.json.tmp').read_text()), self.manifest)
 
+    def test_mixed_publisher_override_and_explicit_manifest(self):
+        manifest = json.loads(json.dumps(self.manifest))
+        manifest['files'][0].update(repository='other/publisher', revision='pinned-other')
+        manifest_path = self.root / 'optional.json'
+        manifest_path.write_text(json.dumps(manifest))
+        spec = importlib.util.spec_from_file_location('fetch', self.root / 'fetch.py')
+        fetch = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(fetch)
+        import io
+        response = io.BytesIO(b'ABC')
+        response.status = 200
+        response.headers = {'Content-Length': '3'}
+        with patch.object(fetch.urllib.request, 'urlopen', return_value=response) as opened:
+            fetch.main(self.root / 'models', manifest_path)
+        self.assertEqual(opened.call_args.args[0].full_url,
+                         'https://huggingface.co/other/publisher/resolve/pinned-other/weights.gguf')
+        self.assertEqual(json.loads((self.root / 'models/provenance.json').read_text()), manifest)
+        # Both the old positional CLI and the explicit optional CLI recheck existing files.
+        for extra, expected in [([], self.manifest), (['--manifest', str(manifest_path)], manifest)]:
+            subprocess.run([sys.executable, '-I', str(self.root / 'fetch.py'), *extra,
+                            str(self.root / 'models')], check=True, capture_output=True)
+            self.assertEqual(json.loads((self.root / 'models/provenance.json').read_text()), expected)
+
+    def test_wrong_normal_manifest_preserves_optional_identity_before_writes(self):
+        optional = json.loads(json.dumps(self.manifest))
+        optional['repository'] = 'optional/model'
+        optional['files'][0]['name'] = 'optional-weights.gguf'
+        destination = self.root / 'models'
+        (destination / 'optional-weights.gguf').write_bytes(b'ABC')
+        receipt = destination / 'provenance.json'
+        previous = json.dumps(optional, separators=(',', ':'))
+        receipt.write_text(previous)
+        spec = importlib.util.spec_from_file_location('fetch', self.root / 'fetch.py')
+        fetch = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(fetch)
+        with patch.object(fetch.urllib.request, 'urlopen') as opened:
+            with self.assertRaisesRegex(SystemExit, 'Conflicting model provenance'):
+                fetch.main(destination)
+        opened.assert_not_called()
+        self.assertEqual(receipt.read_text(), previous)
+        self.assertEqual((destination / 'optional-weights.gguf').read_bytes(), b'ABC')
+        self.assertFalse((destination / 'weights.gguf').exists())
+        self.assertFalse((destination / '.provenance.json.tmp').exists())
+
 
 unittest.main()

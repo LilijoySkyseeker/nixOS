@@ -1,0 +1,48 @@
+{
+  "repository": "nokeepai/Qwen4-35B-A3B-Unbound-GGUF",
+  "revision": "9d7d7a9d4d913c358be99a4e760ad3e44bdc8c09",
+  "attribution": "Qwen4-35B-A3B-Unbound by nokeep; derived from Qwen/Qwen4-35B-A3B, quantized by nokeep. Frozen PLE/projector published by Unsloth.",
+  "publisher": "https://nokeep.ai/labs/models/qwen4-unbound/",
+  "configuration": "Selected v1.3 mixed artifact: Unbound IQ4_XS main + frozen normal PLE and CPU projector. Minimal serving/tool/media/lifecycle and one independently checked toy AI task passed; older v1.0 broad quality results remain separate. Projector reuse is publisher-supported, not byte identity with Unbound projector.",
+  "files": [
+    {
+      "repository": "nokeepai/Qwen4-35B-A3B-Unbound-GGUF",
+      "revision": "9d7d7a9d4d913c358be99a4e760ad3e44bdc8c09",
+      "path": "IQ4_XS/Qwen4-35B-A3B-Unbound-IQ4_XS-00001-of-00002.gguf",
+      "name": "Qwen4-35B-A3B-Unbound-IQ4_XS-00001-of-00002.gguf",
+      "bytes": 20707091136,
+      "sha256": "16d9615a45df608ff444c1589e6737d559fffb5a48e92d5f98f04b27d31e3d46"
+    },
+    {
+      "path": "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf",
+      "name": "Qwen4-35B-A3B-Unbound-IQ4_XS-00002-of-00002.gguf",
+      "bytes": 11520258240,
+      "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+      "repository": "unsloth/Qwen4-35B-A3B-GGUF",
+      "revision": "85a51187d937d87d799be9a10fa30732ee31432c"
+    },
+    {
+      "path": "mmproj-BF16.gguf",
+      "name": "mmproj-BF16.gguf",
+      "bytes": 902822144,
+      "sha256": "db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e",
+      "repository": "unsloth/Qwen4-35B-A3B-GGUF",
+      "revision": "85a51187d937d87d799be9a10fa30732ee31432c"
+    },
+    {
+      "path": "NOTICE",
+      "name": "NOTICE",
+      "bytes": 1457,
+      "sha256": "e85133e224f3cb3acdde39cbaecc2f4855cebbc4d08c6a52a2d50fb2cdbfea7c"
+    },
+    {
+      "repository": "unsloth/Qwen4-35B-A3B-GGUF",
+      "revision": "85a51187d937d87d799be9a10fa30732ee31432c",
+      "path": "LICENSE",
+      "name": "LICENSE",
+      "bytes": 11544,
+      "sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a"
+    }
+  ],
+  "version": "v1.3"
+}

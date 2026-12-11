@@ -95,6 +95,48 @@ _: {
         }
       );
 
+      qwen4Pi = {
+        reasoning = true;
+        input = [
+          "text"
+          "image"
+        ];
+        # Qwen4 has no medium: retain Pi's middle level as high.
+        thinkingLevelMap = {
+          minimal = null;
+          low = "low";
+          medium = "high";
+          high = "high";
+          xhigh = "xhigh";
+        };
+        samplingParamsByThinkingLevel.off = {
+          temperature = 0.7;
+          top_p = 0.8;
+          presence_penalty = 1.5;
+        };
+        contextWindow = 262144;
+        maxTokens = 8192;
+      };
+
+      qwen4Backend = directory: shard: {
+        cmd = lib.concatStringsSep " " [
+          qwen4Guard
+          qwen4Server
+          "--host 127.0.0.1 --port \${PORT}"
+          "-m ${models}/${directory}/${shard}"
+          "--mmproj ${models}/${directory}/mmproj-BF16.gguf --no-mmproj-offload"
+          # CPU28 leaves daytime headroom at 256K; table is lazy on CPU.
+          "-ngl 99 --n-cpu-moe 28 -c 262144 -np 1 -fa on -ctk q8_0 -ctv q8_0"
+          "--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --fit off"
+          "--spec-type draft-mtp --spec-draft-n-max 2"
+          "--temp 1.0 --top-p 0.95 --top-k 20 --min-p 0"
+          # Native defaults are high/preserve_thinking; forcing high here
+          # conflicts with enable_thinking=false in off-mode requests.
+          "--jinja"
+          "--metrics"
+        ];
+      };
+
       # Pi's endpoint for the local model, wholly the repo's; Pi only reads it
       piModels = pkgs.writeText "pi-models.json" (
         builtins.toJSON {
@@ -112,30 +154,20 @@ _: {
               };
             };
             models = [
-              {
-                id = "qwen4-35b-a3b";
-                name = "Qwen4-35B-A3B IQ4_XS (local)";
-                reasoning = true;
-                input = [
-                  "text"
-                  "image"
-                ];
-                # Qwen4 has no medium: retain Pi's middle level as high.
-                thinkingLevelMap = {
-                  minimal = null;
-                  low = "low";
-                  medium = "high";
-                  high = "high";
-                  xhigh = "xhigh";
-                };
-                samplingParamsByThinkingLevel.off = {
-                  temperature = 0.7;
-                  top_p = 0.8;
-                  presence_penalty = 1.5;
-                };
-                contextWindow = 262144;
-                maxTokens = 8192;
-              }
+              (
+                qwen4Pi
+                // {
+                  id = "qwen4-35b-a3b";
+                  name = "Qwen4-35B-A3B IQ4_XS (local)";
+                }
+              )
+              (
+                qwen4Pi
+                // {
+                  id = "qwen4-35b-a3b-unbound";
+                  name = "Qwen4-35B-A3B-Unbound by nokeep (IQ4_XS, optional)";
+                }
+              )
               {
                 id = "qwen3.8-27b";
                 name = "Qwen3.8-27B (local)";
@@ -171,10 +203,12 @@ _: {
           defaultProvider = "local";
           defaultModel = "qwen4-35b-a3b";
           # Reserve response/safety room plus tool bursts; keep useful recent work.
-          compaction.modelOverrides."local/qwen4-35b-a3b" = {
-            reserveTokens = 32768;
-            keepRecentTokens = 16384;
-          };
+          compaction.modelOverrides =
+            lib.genAttrs [ "local/qwen4-35b-a3b" "local/qwen4-35b-a3b-unbound" ]
+              (_: {
+                reserveTokens = 32768;
+                keepRecentTokens = 16384;
+              });
           # local work stays local: no install/update reporting
           enableInstallTelemetry = false;
           # llama-swap manages models, not Pi's /llama router
@@ -287,24 +321,9 @@ _: {
           captureBuffer = 0;
           globalTTL = 300;
           models = {
-            "qwen4-35b-a3b" = {
-              cmd = lib.concatStringsSep " " [
-                qwen4Guard
-                qwen4Server
-                "--host 127.0.0.1 --port \${PORT}"
-                "-m ${models}/qwen4-35b-a3b/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"
-                "--mmproj ${models}/qwen4-35b-a3b/mmproj-BF16.gguf --no-mmproj-offload"
-                # CPU28 leaves daytime headroom at 256K; table is lazy on CPU.
-                "-ngl 99 --n-cpu-moe 28 -c 262144 -np 1 -fa on -ctk q8_0 -ctv q8_0"
-                "--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --fit off"
-                "--spec-type draft-mtp --spec-draft-n-max 2"
-                "--temp 1.0 --top-p 0.95 --top-k 20 --min-p 0"
-                # Native defaults are high/preserve_thinking; forcing high here
-                # conflicts with enable_thinking=false in off-mode requests.
-                "--jinja"
-                "--metrics"
-              ];
-            };
+            "qwen4-35b-a3b" = qwen4Backend "qwen4-35b-a3b" "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf";
+            "qwen4-35b-a3b-unbound" =
+              qwen4Backend "qwen4-35b-a3b-unbound" "Qwen4-35B-A3B-Unbound-IQ4_XS-00001-of-00002.gguf";
             "qwen3.8-27b" = {
               cmd = lib.concatStringsSep " " [
                 llamaServer
