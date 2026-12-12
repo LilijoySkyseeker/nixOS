@@ -1,18 +1,5 @@
 _: {
   flake.modules.nixos."brother-mfc-l2740dw" = _: {
-    # nixos/sane now requires each backend to name itself; brscan4 doesn't yet
-    # (NixOS/nixpkgs#582714 converted only four packages)
-    # TODO: drop when nixpkgs' brscan4 sets passthru.saneBackendNames
-    nixpkgs.overlays = [
-      (_: prev: {
-        brscan4 = prev.brscan4.overrideAttrs (old: {
-          passthru = (old.passthru or { }) // {
-            saneBackendNames = [ "brother4" ];
-          };
-        });
-      })
-    ];
-
     # driverless IPP Everywhere queue (`-m everywhere`, CUPS built-in) at a
     # router DHCP reservation; bare IP, not mDNS: avahi is gone fleet-wide
     hardware = {
