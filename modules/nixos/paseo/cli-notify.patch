@@ -1,5 +1,5 @@
 diff --git a/packages/cli/src/commands/agent/run.ts b/packages/cli/src/commands/agent/run.ts
-index 86cca5f..be1476b 100644
+index 18a18d9..4216bdf 100644
 --- a/packages/cli/src/commands/agent/run.ts
 +++ b/packages/cli/src/commands/agent/run.ts
 @@ -28,6 +28,10 @@ export function addRunOptions(cmd: Command): Command {
@@ -13,7 +13,7 @@ index 86cca5f..be1476b 100644
        // COMPAT(backgroundRunFlag): --background was the documented spelling of
        // --no-wait. Added in v0.2.0; remove after 2027-04-01.
        .addOption(new Option("-d, --background", "Legacy alias for --no-wait").hideHelp())
-@@ -115,6 +119,7 @@ export const agentRunSchema: OutputSchema<AgentRunResult> = {
+@@ -118,6 +122,7 @@ export const agentRunSchema: OutputSchema<AgentRunResult> = {
  
  export interface AgentRunOptions extends CommandOptions {
    wait?: boolean;
@@ -21,7 +21,7 @@ index 86cca5f..be1476b 100644
    background?: boolean;
    detach?: boolean;
    title?: string;
-@@ -710,6 +715,7 @@ export async function runRunCommand(
+@@ -713,6 +718,7 @@ export async function runRunCommand(
        cwd: runCwd,
        workspaceId,
        callerAgentId,
@@ -30,10 +30,10 @@ index 86cca5f..be1476b 100644
        modeId: options.mode,
        model: resolvedProviderModel.model,
 diff --git a/packages/client/src/daemon-client-core.ts b/packages/client/src/daemon-client-core.ts
-index efa5fe8..c62b178 100644
+index 914bdda..c035c9f 100644
 --- a/packages/client/src/daemon-client-core.ts
 +++ b/packages/client/src/daemon-client-core.ts
-@@ -543,6 +543,7 @@ export interface CreateAgentRequestOptions extends AgentConfigOverrides {
+@@ -770,6 +770,7 @@ export interface CreateAgentRequestOptions extends AgentConfigOverrides {
    env?: CreateAgentRequestMessage["env"];
    workspaceId?: string;
    callerAgentId?: string;
@@ -41,7 +41,7 @@ index efa5fe8..c62b178 100644
    initialPrompt?: string;
    idempotencyKey?: string;
    clientMessageId?: string;
-@@ -3606,6 +3607,7 @@ export class DaemonClientCore {
+@@ -3971,6 +3972,7 @@ export class DaemonClientCore {
        ...(options.env ? { env: options.env } : {}),
        ...(options.workspaceId !== undefined ? { workspaceId: options.workspaceId } : {}),
        ...(options.callerAgentId !== undefined ? { callerAgentId: options.callerAgentId } : {}),
@@ -49,7 +49,7 @@ index efa5fe8..c62b178 100644
        ...(options.initialPrompt ? { initialPrompt: options.initialPrompt } : {}),
        idempotencyKey: options.idempotencyKey,
        ...(options.clientMessageId ? { clientMessageId: options.clientMessageId } : {}),
-@@ -8504,6 +8506,7 @@ function resolveAgentConfig(options: CreateAgentRequestOptions): AgentSessionCon
+@@ -9159,6 +9161,7 @@ function resolveAgentConfig(options: CreateAgentRequestOptions): AgentSessionCon
      idempotencyKey: _idempotencyKey,
      clientMessageId: _clientMessageId,
      callerAgentId: _callerAgentId,
@@ -58,10 +58,10 @@ index efa5fe8..c62b178 100644
      attachments: _attachments,
      worktree: _worktree,
 diff --git a/packages/protocol/src/messages.ts b/packages/protocol/src/messages.ts
-index 248bf10..2da2d17 100644
+index b7d3e1e..f5d1848 100644
 --- a/packages/protocol/src/messages.ts
 +++ b/packages/protocol/src/messages.ts
-@@ -1959,6 +1959,8 @@ export const CreateAgentRequestMessageSchema = z.object({
+@@ -2040,6 +2040,8 @@ export const CreateAgentRequestMessageSchema = z.object({
    // Optional caller context lets managed CLI invocations use the same daemon-owned
    // workspace and parentage policy as agent-scoped MCP creation.
    callerAgentId: z.string().optional(),
@@ -71,10 +71,10 @@ index 248bf10..2da2d17 100644
    initialPrompt: z.string().optional(),
    clientMessageId: z.string().optional(),
 diff --git a/packages/server/src/server/agent/create-agent/create.ts b/packages/server/src/server/agent/create-agent/create.ts
-index d7f6a49..6b8ed57 100644
+index c54106c..7b12d9d 100644
 --- a/packages/server/src/server/agent/create-agent/create.ts
 +++ b/packages/server/src/server/agent/create-agent/create.ts
-@@ -74,6 +74,8 @@ export interface CreateAgentFromSessionInput {
+@@ -75,6 +75,8 @@ export interface CreateAgentFromSessionInput {
    env?: Record<string, string>;
    provisionalTitle: string | null;
    firstAgentContext: FirstAgentContext;
@@ -83,7 +83,7 @@ index d7f6a49..6b8ed57 100644
  }
  
  export interface CreateAgentFromMcpInput {
-@@ -195,7 +197,6 @@ export async function createAgentCommand(
+@@ -196,7 +198,6 @@ export async function createAgentCommand(
      input.onCreated?.({ agentId: snapshot.id, createdWorktree: resolved.createdWorktree ?? null });
    }
    const notification =
@@ -91,7 +91,7 @@ index d7f6a49..6b8ed57 100644
      input.notifyOnFinish &&
      input.callerAgentId &&
      resolved.prompt !== undefined
-@@ -203,7 +204,7 @@ export async function createAgentCommand(
+@@ -204,7 +205,7 @@ export async function createAgentCommand(
            {
              childAgentId: snapshot.id,
              callerAgentId: input.callerAgentId,
@@ -101,19 +101,19 @@ index d7f6a49..6b8ed57 100644
            true,
          )
 diff --git a/packages/server/src/server/bootstrap.ts b/packages/server/src/server/bootstrap.ts
-index f75551f..4ed7944 100644
+index 4468b95..80d64d3 100644
 --- a/packages/server/src/server/bootstrap.ts
 +++ b/packages/server/src/server/bootstrap.ts
-@@ -1957,6 +1957,7 @@ export async function createPaseoDaemon(
-               workspaceArchiveOperations,
+@@ -2093,6 +2093,7 @@ async function assemblePaseoDaemon({
                config.pushNotifications,
                tunnelManager,
+               agentMessageQueueStore,
 +              finishSubscriptions,
              );
              pluginRuntime.bindPaseoSessionHost(wsServer);
              await pluginRuntime.start();
 diff --git a/packages/server/src/server/session.ts b/packages/server/src/server/session.ts
-index 3a81902..70e1356 100644
+index bddc2c6..b69cce6 100644
 --- a/packages/server/src/server/session.ts
 +++ b/packages/server/src/server/session.ts
 @@ -1,6 +1,7 @@
@@ -123,32 +123,32 @@ index 3a81902..70e1356 100644
 +import type { FinishSubscriptions } from "./agent/finish-subscriptions/index.js";
  import { AgentDirectory, type BackgroundVisibility } from "./agent/directory.js";
  import { ConnectedHostSession } from "./connected-hosts/index.js";
- import { TunnelSession, type TunnelManager } from "./tunnels/index.js";
-@@ -539,6 +540,7 @@ export interface SessionOptions {
+ import {
+@@ -576,6 +577,7 @@ export interface SessionOptions {
    agentStorage: AgentStorage;
-   messageReceipts: Pick<MessageReceipts, "send">;
+   messageReceipts: Pick<MessageReceipts, "send" | "accept">;
    agentMessages: AgentMessageDelivery;
 +  finishSubscriptions?: FinishSubscriptions;
+   agentQueue?: AgentQueueBackend;
    creationService: Pick<CreationService, "create" | "subscribe">;
    projectRegistry: ProjectRegistry;
-   workspaceRegistry: WorkspaceRegistry;
-@@ -944,6 +946,7 @@ export class Session {
+@@ -1007,6 +1009,7 @@ export class Session {
    private readonly workspaceScripts: WorkspaceScriptsService;
-   private readonly messageReceipts: Pick<MessageReceipts, "send">;
+   private readonly messageReceipts: Pick<MessageReceipts, "send" | "accept">;
    private readonly agentMessages: AgentMessageDelivery;
 +  private readonly finishSubscriptions?: FinishSubscriptions;
+   private readonly agentQueue: AgentQueueBackend;
+   private readonly ownsAgentQueue: boolean;
    private readonly createAgentLifecycleDispatch: CreateAgentLifecycleDispatch;
-   private readonly creationService: Pick<CreationService, "create" | "subscribe">;
- 
-@@ -1035,6 +1038,7 @@ export class Session {
+@@ -1099,6 +1102,7 @@ export class Session {
      this.paseoHome = paseoHome;
      this.messageReceipts = options.messageReceipts;
      this.agentMessages = options.agentMessages;
 +    this.finishSubscriptions = options.finishSubscriptions;
+     this.ownsAgentQueue = !options.agentQueue;
+     this.agentQueue = this.resolveAgentQueue(options);
      this.creationService = options.creationService;
-     this.projectIcons = new ProjectIconReader(paseoHome);
-     this.worktreesRoot = worktreesRoot;
-@@ -5144,6 +5148,7 @@ export class Session {
+@@ -5319,6 +5323,7 @@ export class Session {
          {
            agentManager: this.agentManager,
            agentStorage: this.agentStorage,
@@ -156,7 +156,7 @@ index 3a81902..70e1356 100644
            logger: this.sessionLogger,
            paseoHome: this.paseoHome,
            worktreesRoot: this.worktreesRoot,
-@@ -5151,6 +5156,8 @@ export class Session {
+@@ -5326,6 +5331,8 @@ export class Session {
          },
          {
            kind: "session",
@@ -166,29 +166,29 @@ index 3a81902..70e1356 100644
              createdAgentId = agent.id;
              await onAgentReady?.(await this.buildAgentPayload(agent));
 diff --git a/packages/server/src/server/websocket-server.ts b/packages/server/src/server/websocket-server.ts
-index 1e9e46a..6031fbc 100644
+index 069601d..ffa0b7d 100644
 --- a/packages/server/src/server/websocket-server.ts
 +++ b/packages/server/src/server/websocket-server.ts
-@@ -7,6 +7,7 @@ import {
-   createAgentMessageDelivery,
+@@ -11,6 +11,7 @@ import {
    type AgentMessageDelivery,
+   type AgentMessageQueueStore,
  } from "./agent/agent-messages/index.js";
 +import type { FinishSubscriptions } from "./agent/finish-subscriptions/index.js";
+ import { createAgentQueueBackend, type AgentQueueBackend } from "./session/agent-queue-source.js";
  import {
    sendPreparedPromptToAgent,
-   waitForAgentRunStartWithTimeout,
-@@ -757,6 +758,7 @@ export class VoiceAssistantWebSocketServer {
-     workspaceArchiveOperations?: WorkspaceArchiveOperations,
+@@ -881,6 +882,7 @@ export class VoiceAssistantWebSocketServer {
      pushNotifications?: PushNotifications,
      tunnelManager?: TunnelManager | null,
+     agentMessageQueueStore?: AgentMessageQueueStore,
 +    private readonly finishSubscriptions?: FinishSubscriptions,
    ) {
      this.logger = logger.child({ module: "websocket-server" });
      this.workspaceSetupRuntime = workspaceSetupRuntime;
-@@ -1786,6 +1788,7 @@ export class VoiceAssistantWebSocketServer {
-       agentStorage: this.agentStorage,
+@@ -2034,6 +2036,7 @@ export class VoiceAssistantWebSocketServer {
        messageReceipts: this.messageReceipts,
        agentMessages: this.agentMessages,
+       agentQueue: this.agentQueue,
 +      finishSubscriptions: this.finishSubscriptions,
        creationService: this.creationService,
        projectRegistry: this.projectRegistry,

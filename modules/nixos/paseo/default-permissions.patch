@@ -1,8 +1,8 @@
 diff --git a/packages/server/src/server/agent/providers/claude/agent.ts b/packages/server/src/server/agent/providers/claude/agent.ts
-index f5e31fc..4fe3790 100644
+index 8190c56..c5b459b 100644
 --- a/packages/server/src/server/agent/providers/claude/agent.ts
 +++ b/packages/server/src/server/agent/providers/claude/agent.ts
-@@ -1057,23 +1057,8 @@ function isPermissionMode(value: string | undefined): value is PermissionMode {
+@@ -1079,23 +1079,8 @@ function isPermissionMode(value: string | undefined): value is PermissionMode {
    return typeof value === "string" && VALID_CLAUDE_MODES.has(value);
  }
  
@@ -28,7 +28,7 @@ index f5e31fc..4fe3790 100644
  }
  
  function coerceSessionMetadata(metadata: AgentMetadata | undefined): Partial<AgentSessionConfig> {
-@@ -2637,7 +2622,11 @@ class ClaudeAgentSession implements AgentSession {
+@@ -2775,7 +2760,11 @@ class ClaudeAgentSession implements AgentSession {
        );
      }
  
@@ -42,10 +42,10 @@ index f5e31fc..4fe3790 100644
        this.planResumeMode = this.currentMode;
      }
 diff --git a/packages/server/src/server/agent/providers/codex-app-server-agent.ts b/packages/server/src/server/agent/providers/codex-app-server-agent.ts
-index a07c27c..db1f880 100644
+index 52f6d45..1a1be1b 100644
 --- a/packages/server/src/server/agent/providers/codex-app-server-agent.ts
 +++ b/packages/server/src/server/agent/providers/codex-app-server-agent.ts
-@@ -312,7 +312,7 @@ const CODEX_MODES: AgentMode[] = [
+@@ -327,7 +327,7 @@ const CODEX_MODES: AgentMode[] = [
    },
  ];
  
@@ -54,7 +54,7 @@ index a07c27c..db1f880 100644
  
  interface CodexAppServerClientLike {
    request(method: string, params?: unknown, timeoutMs?: number): Promise<unknown>;
-@@ -3950,8 +3950,11 @@ export class CodexAppServerAgentSession implements AgentSession {
+@@ -3995,8 +3995,11 @@ export class CodexAppServerAgentSession implements AgentSession {
      if (config.modeId !== undefined) {
        validateCodexMode(config.modeId);
      }
@@ -68,7 +68,7 @@ index a07c27c..db1f880 100644
      this.providerOptions =
        validateProviderOptions("codex", CodexProviderOptionsSchema, config.providerOptions) ?? {};
      this.config = config;
-@@ -4571,6 +4574,14 @@ export class CodexAppServerAgentSession implements AgentSession {
+@@ -4621,6 +4624,14 @@ export class CodexAppServerAgentSession implements AgentSession {
        cwd: this.config.cwd ?? null,
        excludeTurns: true,
      };
@@ -80,10 +80,10 @@ index a07c27c..db1f880 100644
 +      params.sandbox = preset.sandbox;
 +    }
 +    params.approvalsReviewer = preset.approvalsReviewer;
-     if (this.deps.customCodexConfig) {
-       // Resume otherwise prefers the provider stored on the thread, including
-       // the unnamespaced key emitted by earlier Paseo versions.
-@@ -8488,17 +8499,15 @@ export class CodexAppServerAgentClient implements AgentClient {
+     const developerInstructions = this.threadDeveloperInstructions();
+     if (developerInstructions) {
+       params.developerInstructions = developerInstructions;
+@@ -8803,17 +8814,15 @@ export class CodexAppServerAgentClient implements AgentClient {
      ]);
      return {
        models,
