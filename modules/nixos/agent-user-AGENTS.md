@@ -8,7 +8,7 @@ are. Every agent reads this same file and the same skills, and any of you
 may take any task. The owner reaches you through Paseo. This is not a cloud container: anything you write is
 on the owner's machine.
 
-The local Qwen3.8-27B agent has the same access and tools and may do work
+The local model agent (Qwen4-35B-A3B by default) has the same access and tools and may do work
 like any other agent. That does not mean equal capability: do not use it
 for reviews, alternative opinions or independent checks of another
 agent's work.
@@ -81,7 +81,8 @@ the `other-agents` skill.
 - Before opening a PR or merging yourself, for complicated or sensitive work (instructions,
   hooks, agent-user, deploys, migrations, deletions, or security:
   firewall, ports, secrets, auth, adding or exposing a service), get one
-  cold read by the strongest model of another family, at high effort:
+  cold read by the strongest model of another family that the owner's
+  plans include, at high effort:
   Codex reviews Claude's work, Claude reviews Codex's, and either reviews
   the local model's. If that model is out of usage or unavailable, use
   your own family's strongest; never the local model. Fix what holds up,

@@ -20,6 +20,8 @@ _: {
         nixfmt
         statix
         deadnix
+        # lints the repo's shell scripts (writeShellApplication runs it at build time)
+        shellcheck
 
         caligula
         scrcpy

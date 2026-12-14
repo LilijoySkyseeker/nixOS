@@ -22,22 +22,19 @@ while IFS= read -r file; do
     continue
   fi
 
-  if ! content="$(git show ":$file" 2>/dev/null)"; then
+  if ! git show ":$file" > "$blob" 2>/dev/null; then
     echo "BLOCKED: cannot read the staged content of $file; refusing to scan it." >&2
     fail=1
     continue
   fi
 
   # binary from the blob's own bytes, never from the `diff` gitattribute,
-  # which a staged `.gitattributes` could use to switch this scan off
-  if ! git show ":$file" > "$blob"; then
-    echo "BLOCKED: cannot re-read the staged content of $file to tell text from binary." >&2
-    fail=1
-    continue
-  fi
+  # which a staged `.gitattributes` could use to switch this scan off;
+  # checked before the shell reads the blob, which warns on a NUL byte
   if grep -qaP '\x00' < "$blob"; then
     continue
   fi
+  content="$(<"$blob")"
 
   if grep -qE -- '-----BEGIN (RSA |EC |OPENSSH |DSA |)PRIVATE KEY-----' <<<"$content"; then
     echo "BLOCKED: $file contains a private key block." >&2
