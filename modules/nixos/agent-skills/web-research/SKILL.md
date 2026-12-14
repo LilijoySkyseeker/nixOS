@@ -25,7 +25,7 @@ one page at a time across all agents: expect to queue behind another.
   page; when that matters, use curl-impersonate yourself and keep the body.
 - The WebFetch tool (and the `web-fetch` subagent built on it) is refused
   by many sites with a 403 or 429 (DigiKey, buydisplay, leginfo, apiiro,
-  ppic) and stops at 10 MB; the `web-fetch` command read every one of
+  ppic, extremetech, web.archive.org) and stops at 10 MB; the `web-fetch` command read every one of
   those. On a refusal, try the command before giving up on the page.
 - Plain `curl` works on many docs sites (code.claude.com's `.md` URLs) where
   the browser tier is slower.
@@ -58,7 +58,8 @@ Reddit's challenge, where repeat browser visits got "blocked by network
 security": use the feed route below and don't retry in a browser. The Wayback
 Machine (`web.archive.org/web/<ts>id_/<url>`) is often the fallback; its
 availability API (`archive.org/wayback/available`) 429s, so ask for
-snapshot URLs directly.
+snapshot URLs directly, with `curl --compressed` (WebFetch refuses the site,
+and plain curl gets the body gzipped).
 
 Routes that work where the obvious one doesn't:
 
@@ -68,7 +69,9 @@ Routes that work where the obvious one doesn't:
   Arctic Shift API
   (`arctic-shift.photon-reddit.com/api/posts/search?subreddit=X&query=Y`,
   `/api/comments/tree?link_id=ID`), one request every 3-4 seconds;
-  WebSearch refuses `reddit.com` as a domain filter.
+  WebSearch refuses `reddit.com` as a domain filter. Its comment text
+  search (`/api/comments/search?body=`) times out on busy subreddits however
+  slowly you ask; posts search answers, so say the comment coverage is partial.
 - **Search engines:** Google search through `web-fetch` is intermittent: it
   passes on a well-used profile (it did over IPv6 on 2026-11-09), but can
   give a 429 and a reCAPTCHA (seen over IPv4). Don't
@@ -90,6 +93,9 @@ Routes that work where the obvious one doesn't:
   `web-fetch -o FILE https://www.fimfiction.net/story/download/<id>/txt` (or
   `html`, `epub`). Chapter pages read fine; story index pages extract badly.
   "View Mature" is on, since much is mistagged, so results include mature stories.
+- **California statutes:** when leginfo gives Cloudflare's "Just a moment"
+  page, `california.public.law` mirrors the codes (it 429s after about 16
+  quick requests; a slower retry passes).
 - **Tailscale:** the security bulletins page loads only its first entries;
   read `tailscale.com/changelog`.
 
