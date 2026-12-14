@@ -70,8 +70,9 @@ Routes that work where the obvious one doesn't:
   (`arctic-shift.photon-reddit.com/api/posts/search?subreddit=X&query=Y`,
   `/api/comments/tree?link_id=ID`), one request every 3-4 seconds;
   WebSearch refuses `reddit.com` as a domain filter. Its comment text
-  search (`/api/comments/search?body=`) times out on busy subreddits however
-  slowly you ask; posts search answers, so say the comment coverage is partial.
+  search (`/api/comments/search?subreddit=X&body=Y`) can time out on a busy
+  subreddit however slowly you ask, while posts search on the same
+  subreddit answers; say the comment coverage is partial.
 - **Search engines:** Google search through `web-fetch` is intermittent: it
   passes on a well-used profile (it did over IPv6 on 2026-11-09), but can
   give a 429 and a reCAPTCHA (seen over IPv4). Don't

@@ -1,5 +1,5 @@
 {
-  "measure": "owner messages per 100 owner messages, from sessions the owner started in Paseo; a floor (labellers see one agent reply back). Each attempt is observed over the 4 weeks after it merges; under 500 owner messages in that window is insufficient evidence, not success.",
+  "measure": "babysitting messages per 100 owner messages, from sessions the owner started in Paseo; a floor (labellers see one agent reply back). Each attempt is observed over the 4 weeks after it merges; under 500 owner messages in that window is insufficient evidence, not success.",
   "baseline": {
     "window": "2026-10-18/2026-11-17",
     "owner_messages": 1898,
@@ -196,7 +196,7 @@
           "files": [
             "modules/nixos/agent-skills/web-research/SKILL.md"
           ],
-          "what": "Name extremetech and web.archive.org among the sites WebFetch refuses; fetch Wayback snapshots with curl --compressed; say Arctic Shift's comment text search times out on busy subreddits; add california.public.law as the route when leginfo serves Cloudflare's challenge.",
+          "what": "Name extremetech and web.archive.org among the sites WebFetch refuses; fetch Wayback snapshots with curl --compressed; say Arctic Shift's comment text search can time out on a busy subreddit; add california.public.law as the route when leginfo serves Cloudflare's challenge.",
           "why": "Between 2026-12-09 and 2026-12-13 four agents each logged one of these walls in ENVIRONMENT.md and found the workaround themselves; the skill named none of them.",
           "predicted": "In the four weeks after merge, none of these four walls is logged again in ENVIRONMENT.md by an agent that read the skill. Owner babysitting is unaffected: these cost agent time, not owner messages.",
           "observed": null,
