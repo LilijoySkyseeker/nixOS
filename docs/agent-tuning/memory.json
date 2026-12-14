@@ -168,6 +168,19 @@
           "observed": null,
           "by_family": null,
           "status": "live"
+        },
+        {
+          "date": "2026-12-14",
+          "commit": "agent-user-AGENTS: the local agent runs Qwen4 by default",
+          "files": [
+            "modules/nixos/agent-user-AGENTS.md"
+          ],
+          "what": "The shared instructions' one line about the local agent named Qwen3.8-27B; it now says the local model agent, Qwen4-35B-A3B by default.",
+          "why": "#319 made qwen4-35b-a3b Pi's default on 2026-12-08, but every agent still read that the local agent is Qwen3.8-27B, the same stale default P6's first attempt removed from the local-ai skill.",
+          "predicted": "In the four weeks after merge, no agent names Qwen3.8-27B as the local agent's model when delegating to or describing it, other than as the explicit fallback.",
+          "observed": null,
+          "by_family": null,
+          "status": "proposed"
         }
       ],
       "baseline": null
