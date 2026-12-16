@@ -58,10 +58,11 @@
             "dst": ["autogroup:member"],
             "ip":  ["1714-1764"],
         },
-        // members and tagged devices may use homelab as an exit node
+        // members and the PCs may use homelab, and only homelab, as an exit node
         {
-            "src": ["autogroup:member", "tag:thinkpad", "tag:torrent", "tag:homelab"],
+            "src": ["autogroup:member", "tag:thinkpad", "tag:torrent"],
             "dst": ["autogroup:internet"],
+            "via": ["tag:homelab"],
             "ip":  ["*"],
         },
     ],

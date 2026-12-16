@@ -399,7 +399,11 @@
   services.tailscale.useRoutingFeatures = lib.mkForce "both";
   # set, not up flags: extraUpFlags only apply at first login, and
   # /var/lib/tailscale persists, so `tailscale set` re-applies this every boot
-  services.tailscale.extraSetFlags = [ "--advertise-exit-node" ];
+  # empty --advertise-routes clears a saved LAN route (advertised until 10-31)
+  services.tailscale.extraSetFlags = [
+    "--advertise-exit-node"
+    "--advertise-routes="
+  ];
 
   # wireguard: dial out to the vps as our public endpoint from behind CGNAT
   # wireguard-wg0 is a RemainAfterExit oneshot that reads the key once, so a
