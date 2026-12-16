@@ -8,6 +8,13 @@
 //   not as a logged-in user. autogroup:member only covers user identities,
 //   so tagged devices need their own tags listed explicitly in any
 //   grants/acls src that should include device-to-device access.
+// - Exit node routing requires dst: autogroup:internet — granting access
+//   to the tag itself only allows reaching the device, not routing
+//   internet traffic through it. autogroup:internet excludes private
+//   ranges, so using homelab as an exit node does not reach its LAN.
+// - autoApprovers references tag:homelab (not a user) so re-advertising
+//   the exit node auto-approves without manual admin approval, and
+//   doesn't break if a user account is later suspended.
 // - There is deliberately NO tag:isoimage. Removed 2026-08-27 by the
 //   security audit. It described a device that cannot exist:
 //   hosts/isoimage's module list omits base, so
@@ -25,6 +32,10 @@
         "tag:torrent":  ["autogroup:admin"],
         "tag:homelab":  ["autogroup:admin"],
         "tag:vps":      ["autogroup:admin"],
+    },
+
+    "autoApprovers": {
+        "exitNode": ["tag:homelab"],
     },
 
     "grants": [
@@ -46,6 +57,13 @@
             "src": ["tag:torrent", "tag:thinkpad"],
             "dst": ["autogroup:member"],
             "ip":  ["1714-1764"],
+        },
+        // members and the PCs may use homelab, and only homelab, as an exit node
+        {
+            "src": ["autogroup:member", "tag:thinkpad", "tag:torrent"],
+            "dst": ["autogroup:internet"],
+            "via": ["tag:homelab"],
+            "ip":  ["*"],
         },
     ],
 

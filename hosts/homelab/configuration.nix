@@ -393,6 +393,18 @@
   services.zfs.autoScrub.enable = true;
   networking.hostId = "e0019fd8";
 
+  # tailscale: act as an exit node (no LAN subnet route)
+  # "both" adds ip forwarding to the fleet's "client" (keeps its loose rp filter);
+  # without forwarding the exit node silently passes no traffic
+  services.tailscale.useRoutingFeatures = lib.mkForce "both";
+  # set, not up flags: extraUpFlags only apply at first login, and
+  # /var/lib/tailscale persists, so `tailscale set` re-applies this every boot
+  # empty --advertise-routes clears a saved LAN route (advertised until 10-31)
+  services.tailscale.extraSetFlags = [
+    "--advertise-exit-node"
+    "--advertise-routes="
+  ];
+
   # wireguard: dial out to the vps as our public endpoint from behind CGNAT
   # wireguard-wg0 is a RemainAfterExit oneshot that reads the key once, so a
   # rotation needs an explicit restart (cycles the peer units too)
