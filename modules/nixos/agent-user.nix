@@ -58,6 +58,8 @@
         ps.nodriver
         ps.trafilatura
         ps.html2text
+        # trafilatura 2.4 imports urllib3's SOCKS support, which warns on every run without it
+        ps.pysocks
       ]);
       # curl-impersonate builds its own static brotli from a tarball
       # TODO: drop when nixos-unstable's curl-impersonate is 2.3.1 or later (lexiforest/curl-impersonate#357)
