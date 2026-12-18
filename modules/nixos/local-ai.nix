@@ -16,8 +16,30 @@ _: {
       ...
     }:
     let
+      # the daemon JSON.parses a client's hello before its password check
+      # TODO: drop when nixos-unstable's nodejs_26 is 26.15.1 or later (CVE-2026-143945, https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability, NixOS/nixpkgs#603772)
+      nodejs-paseo =
+        let
+          version = "26.15.1";
+          slim = pkgs.nodejs-slim_26.overrideAttrs (old: {
+            inherit version;
+            src = pkgs.fetchurl {
+              url = "https://nodejs.org/dist/v${version}/node-v${version}.tar.xz";
+              sha256 = "d8c56403ffefb6540335541eb03261a3bb107ada6f4f5798b39890f35556e1f7";
+            };
+            # 26.15.1 carries this histogram commit itself
+            patches = builtins.filter (
+              p: !(lib.hasInfix "9f57d91e42c7400cf0a5d22ea2aface1e9077531" (p.name or ""))
+            ) old.patches;
+            doCheck = false;
+          });
+        in
+        if lib.versionAtLeast pkgs.nodejs-slim_26.version version then
+          pkgs.nodejs_26
+        else
+          pkgs.callPackage "${pkgs.path}/pkgs/development/web/nodejs/symlink.nix" { nodejs-slim = slim; };
       # TODO: drop when Paseo supports provider default modes: https://github.com/getpaseo/paseo/blob/main/docs/custom-providers.md
-      paseo = pkgs.paseo.overrideAttrs (old: {
+      paseo = (pkgs.paseo.override { nodejs_26 = nodejs-paseo; }).overrideAttrs (old: {
         patches = (old.patches or [ ]) ++ [
           ./paseo/default-permissions.patch
           # TODO: drop when https://github.com/getpaseo/paseo/issues/3248 is fixed
