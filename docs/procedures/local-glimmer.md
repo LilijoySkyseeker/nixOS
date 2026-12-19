@@ -42,7 +42,8 @@ was still open when selected; no unmerged patch is applied. Qwen's frozen runtim
 and its model-specific patches are unchanged. The runtime recipe also pins the
 four private Shaderc/SPIRV/glslang source archives named by this upstream
 revision, unpacking them locally so sandboxed configuration does not fetch
-network dependencies.
+network dependencies. Its inherited vendor test/check phase and test targets
+are explicitly disabled for the owner-requested no-test preparation.
 
 ## Desktop profile and Pi
 

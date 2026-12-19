@@ -18,6 +18,9 @@ llama-cpp-vulkan.overrideAttrs (old: {
   };
   # The loopback inference API does not need separately built browser assets.
   npmDeps = null;
+  # The owner requested file/configuration work without test execution.
+  doCheck = false;
+  doInstallCheck = false;
   # Upstream builds its private Shaderc v2026.4 and exact DEPS revisions.
   # Mirror its sources.json as fixed-output inputs; configure has no network.
   preConfigure = ''
@@ -55,6 +58,8 @@ llama-cpp-vulkan.overrideAttrs (old: {
       flag:
       if lib.hasPrefix "-DLLAMA_BUILD_NUMBER:" flag then
         "-DLLAMA_BUILD_NUMBER:STRING=0"
+      else if lib.hasPrefix "-DLLAMA_BUILD_TESTS:" flag then
+        "-DLLAMA_BUILD_TESTS:BOOL=FALSE"
       else if lib.hasPrefix "-DLLAMA_BUILD_COMMIT:" flag then
         "-DLLAMA_BUILD_COMMIT:STRING=1e74fb8"
       else
