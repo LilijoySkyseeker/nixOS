@@ -23,7 +23,7 @@ fallback or desktop rendering move. Qwen3.8 was retired in the
   server setting.
 - Pi 1.7, native high effort, 8192 output tokens. Qwen4 supports low/high/xhigh/off;
   Pi medium maps to high.
-- Qwen4 alone has a Pi compaction override: reserve 32768 / keep 16384. The
+- Qwen4 has a Pi compaction override: reserve 32768 / keep 16384. The
   threshold is 229376 tokens, with room for an 8192-token response, Pi's
   4096-token safety margin and bounded tool bursts. Recent useful history and
   summaries remain; compaction is enabled. A single huge current turn can still
