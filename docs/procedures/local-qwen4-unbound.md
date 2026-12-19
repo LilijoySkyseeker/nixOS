@@ -66,7 +66,9 @@ runs only in the foreground session.
 
 Both Qwen4 entries share the same command/profile and Pi parameters:
 CPU28, one 262144-token slot, Q8 KV, lazy CPU PLE, CPU projector, MTP2,
-Pi1.7/high, 8192 response tokens including reasoning, reserve32768/keep16384.
+Pi/high, 8192 response tokens including reasoning, reserve32768/keep16384.
+The managed Pi version follows the system package pin; the older comparison
+used Pi1.7, rather than establishing results for every subsequent version.
 Low/high/xhigh/off mappings and off-mode sampling remain native; no global
 thinking override. Glimmer uses its own native effort mapping; Qwen3.8 is retired.
 

@@ -39,7 +39,10 @@ Glimmer uses a **separate** Vulkan runtime in
 It includes the merged [1.5 vision/video change, PR35153](https://github.com/ggml-org/llama.cpp/pull/35153).
 The [hybrid 4-bit-global/FP16-SWA cache PR35154](https://github.com/ggml-org/llama.cpp/pull/35154)
 was still open when selected; no unmerged patch is applied. Qwen's frozen runtime
-and its model-specific patches are unchanged.
+and its model-specific patches are unchanged. The runtime recipe also pins the
+four private Shaderc/SPIRV/glslang source archives named by this upstream
+revision, unpacking them locally so sandboxed configuration does not fetch
+network dependencies.
 
 ## Desktop profile and Pi
 

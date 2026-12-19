@@ -2,6 +2,7 @@
   lib,
   llama-cpp-vulkan,
   fetchFromGitHub,
+  fetchurl,
 }:
 
 # TODO: drop when nixpkgs includes Muse Glimmer 1.5 vision (upstream PR35153).
@@ -17,7 +18,37 @@ llama-cpp-vulkan.overrideAttrs (old: {
   };
   # The loopback inference API does not need separately built browser assets.
   npmDeps = null;
-  preConfigure = "";
+  # Upstream builds its private Shaderc v2026.4 and exact DEPS revisions.
+  # Mirror its sources.json as fixed-output inputs; configure has no network.
+  preConfigure = ''
+    glimmerShaderc="$NIX_BUILD_TOP/glimmer-shaderc"
+    mkdir -p "$glimmerShaderc/third_party/"{glslang,spirv-tools,spirv-headers}
+    tar --strip-components=1 -xf ${
+      fetchurl {
+        url = "https://codeload.github.com/google/shaderc/tar.gz/b64fd42c4a2a9d501c47aca5d3571f7673a5e9cc";
+        sha256 = "b0f73c2f50df5f24e78fae6d04f1e95131c65ea3ea13fd8998a317a5d632a51f";
+      }
+    } -C "$glimmerShaderc"
+    tar --strip-components=1 -xf ${
+      fetchurl {
+        url = "https://codeload.github.com/KhronosGroup/glslang/tar.gz/e1b562a8bed273a02f30b59b66a5d499793cede5";
+        sha256 = "907174a24713c6202c146f164bf81783f1fbc79c8cb821a30f18f159eb980312";
+      }
+    } -C "$glimmerShaderc/third_party/glslang"
+    tar --strip-components=1 -xf ${
+      fetchurl {
+        url = "https://codeload.github.com/KhronosGroup/SPIRV-Tools/tar.gz/ef96ed763b43b59b33b31b362f09a02b729fa1c9";
+        sha256 = "82c62146083fd558735a3171cf97cfc47903ca7d368482e87f94bd44883c0f00";
+      }
+    } -C "$glimmerShaderc/third_party/spirv-tools"
+    tar --strip-components=1 -xf ${
+      fetchurl {
+        url = "https://codeload.github.com/KhronosGroup/SPIRV-Headers/tar.gz/04fd3caa1e8267e4d95c806cad901181728e1006";
+        sha256 = "392f4801409aad9c4f1b77745f179952fd6264e4c8bd0fc1bc45dfa6807bf6d0";
+      }
+    } -C "$glimmerShaderc/third_party/spirv-headers"
+    cmakeFlagsArray+=("-DGGML_VULKAN_SHADERC_SOURCE_DIR=$glimmerShaderc")
+  '';
   nativeBuildInputs = builtins.filter (x: lib.getName x != "npm-config-hook") old.nativeBuildInputs;
   cmakeFlags =
     map (
