@@ -95,7 +95,7 @@ pkgs.testers.runNixOSTest {
           assert all(pin is None for pin in declared["profiles"]["gaming"]["pins"].values())
           normal = declared["models"]["qwen4-35b-a3b"]["cmd"]
           optional = declared["models"]["qwen4-35b-a3b-unbound"]["cmd"]
-          assert optional.replace("/qwen4-35b-a3b-unbound/", "/qwen4-35b-a3b/").replace("Qwen4-35B-A3B-Unbound-IQ4_XS", "Qwen4-35B-A3B-UD-IQ4_XS") == normal
+          assert optional.replace("/qwen4-35b-a3b-unbound/v1.4-5602bf05/", "/qwen4-35b-a3b/").replace("Qwen4-35B-A3B-Unbound-IQ4_XS", "Qwen4-35B-A3B-UD-IQ4_XS") == normal
           for required in ["--n-cpu-moe 28", "-c 262144 -np 1", "-ctk q8_0 -ctv q8_0", "--spec-draft-n-max 2", "--no-mmproj-offload"]:
               assert required in optional, optional
           assert "--chat-template-kwargs" not in optional
@@ -119,17 +119,17 @@ pkgs.testers.runNixOSTest {
           machine.fail(f"test -d /proc/{gaming_child['pid']}")
           active = machine.succeed("curl -sf 127.0.0.1:8080/api/profiles | jq -r .active").strip()
           assert active == "gaming", active
-          for model in ["qwen3.8-27b", "qwen4-35b-a3b", "qwen4-35b-a3b-unbound"]:
+          for model in ["muse-glimmer-1.5-30b", "qwen4-35b-a3b", "qwen4-35b-a3b-unbound"]:
               assert status(model) == "404", f"{model} loaded while gaming"
           machine.succeed("su lilijoy -s /bin/sh -c ${custom.end}")
           active = machine.succeed("curl -sf 127.0.0.1:8080/api/profiles | jq -r .active").strip()
           assert active == "null", active
           # The VM stub can load after gaming; the real GPU path is checked separately.
-          assert status("qwen3.8-27b") != "404", "still blocked after the game ended"
+          assert status("muse-glimmer-1.5-30b") != "404", "still blocked after the game ended"
 
-      with subtest("optional selection is exclusive, fallback still works, idle unloads"):
+      with subtest("optional selection is exclusive, Glimmer works, idle unloads"):
           previous = selected("qwen4-35b-a3b")
-          for model in ["qwen4-35b-a3b-unbound", "qwen3.8-27b", "qwen4-35b-a3b"]:
+          for model in ["qwen4-35b-a3b-unbound", "muse-glimmer-1.5-30b", "qwen4-35b-a3b"]:
               current = selected(model)
               assert f"/{model}/" in current["path"], current
               machine.fail(f"test -d /proc/{previous['pid']}")
@@ -144,20 +144,20 @@ pkgs.testers.runNixOSTest {
           # local-pi's Pi lists the local model as its default, from the repo's files
           pi = machine.succeed("jq -r '.agents.providers.\"local-pi\".command[0]' /home/agent/.paseo/config.json").strip()
           models = machine.succeed(f"runuser -u agent -- {pi} --list-models")
-          assert all(name in models for name in ["qwen3.8-27b", "qwen4-35b-a3b", "qwen4-35b-a3b-unbound", "local"]), models
+          assert all(name in models for name in ["muse-glimmer-1.5-30b", "qwen4-35b-a3b", "qwen4-35b-a3b-unbound", "local"]), models
           pis = machine.succeed("jq -c . /home/agent/.pi/agent/settings.json")
           settings = json.loads(pis)
           assert settings["defaultModel"] == "qwen4-35b-a3b", settings
           assert settings["compaction"]["modelOverrides"]["local/qwen4-35b-a3b"] == {"reserveTokens":32768,"keepRecentTokens":16384}, settings
           assert settings["compaction"]["modelOverrides"]["local/qwen4-35b-a3b-unbound"] == {"reserveTokens":32768,"keepRecentTokens":16384}, settings
-          assert "reserveTokens" not in settings["compaction"], "Qwen3.8 inherited a global override"
+          assert "reserveTokens" not in settings["compaction"], "model override leaked into global settings"
           machine.succeed("${pkgs.nodejs}/bin/node ${./pi-compaction.mjs} ${pkgs.pi-coding-agent}/lib/node_modules/pi-monorepo /home/agent/.pi/agent/settings.json /home/agent/.pi/agent/models.json")
           assert machine.succeed("readlink /home/agent/.pi/agent/AGENTS.md").strip().startswith("/nix/store/")
           # what Pi sends per thinking level, caught by a stub in place of the server
           machine.succeed("mkdir -p /tmp/pihome/.pi/agent && sed s/:8080/:18093/ /home/agent/.pi/agent/models.json > /tmp/pihome/.pi/agent/models.json")
           machine.succeed("${pkgs.python3}/bin/python3 -I ${./pi-request-stub.py} /tmp/req.jsonl >/dev/null 2>&1 &")
           machine.wait_for_open_port(18093)
-          def sent(level, model="qwen3.8-27b"):
+          def sent(level, model="muse-glimmer-1.5-30b"):
               machine.succeed("rm -f /tmp/req.jsonl")
               machine.succeed(f"PI_CODING_AGENT_DIR=/tmp/pihome/.pi/agent timeout 60 {pi} -p --no-session --model local/{model} --thinking {level} hi </dev/null >/dev/null 2>&1")
               receipts = machine.succeed("cat /tmp/req.jsonl").strip().splitlines()
@@ -165,9 +165,10 @@ pkgs.testers.runNixOSTest {
               request = json.loads(receipts[0])
               assert request["model"] == model, request
               return request
-          off, high = sent("off"), sent("high")
-          assert off["chat_template_kwargs"]["enable_thinking"] is False and off["temperature"] == 0.7, off
-          assert high["chat_template_kwargs"]["reasoning_effort"] == "xhigh" and high["temperature"] is None, high
+          for level in ["low", "medium", "high", "xhigh"]:
+              request = sent(level)
+              assert request["chat_template_kwargs"] == {"reasoning_effort": level}, request
+              assert request["max_completion_tokens"] == 8192, request
           for qwen4_model in ["qwen4-35b-a3b", "qwen4-35b-a3b-unbound"]:
               for level, expected in [("low","low"), ("medium","high"), ("high","high"), ("xhigh","xhigh")]:
                   request = sent(level, qwen4_model)

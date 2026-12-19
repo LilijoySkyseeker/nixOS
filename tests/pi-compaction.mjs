@@ -9,13 +9,9 @@ const { SettingsManager } = await import(pathToFileURL(join(root, 'dist/core/set
 const { shouldCompact } = await import(pathToFileURL(join(root, 'dist/core/compaction/compaction.js')));
 const { clampMaxTokensToContext } = await import(pathToFileURL(join(root, 'node_modules/@earendil-works/pi-ai/dist/api/simple-options.js')));
 const settings = SettingsManager.inMemory(JSON.parse(readFileSync(settingsPath, 'utf8')));
-const defaults = SettingsManager.inMemory();
 const models = JSON.parse(readFileSync(modelsPath, 'utf8')).providers.local.models;
-const qwen4Models = ['qwen4-35b-a3b', 'qwen4-35b-a3b-unbound'].map(id => ({ provider: 'local', ...models.find(m => m.id === id) }));
-const fallback = { provider: 'local', ...models.find(m => m.id === 'qwen3.8-27b') };
-assert.deepEqual(settings.getCompactionSettings(fallback), defaults.getCompactionSettings(fallback));
-assert.equal(fallback.contextWindow, 65536);
-for (const qwen4 of qwen4Models) {
+const localModels = ['qwen4-35b-a3b', 'qwen4-35b-a3b-unbound', 'muse-glimmer-1.5-30b'].map(id => ({ provider: 'local', ...models.find(m => m.id === id) }));
+for (const qwen4 of localModels) {
   const resolved = settings.getCompactionSettings(qwen4);
   assert.deepEqual(resolved, { enabled: true, reserveTokens: 32768, keepRecentTokens: 16384 });
   assert.equal(shouldCompact(229376, qwen4.contextWindow, resolved), false);
@@ -32,4 +28,4 @@ for (const qwen4 of qwen4Models) {
     assert.equal(clampMaxTokensToContext(qwen4, history, qwen4.maxTokens), expected);
   }
 }
-console.log('Qwen4 preserves response room near its compaction threshold; fallback keeps defaults');
+console.log('Local models preserve response room near their compaction threshold');

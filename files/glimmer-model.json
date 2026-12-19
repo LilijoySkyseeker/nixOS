@@ -1,0 +1,33 @@
+{
+  "repository": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+  "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+  "attribution": "Muse Glimmer 1.5 by Meta Superintelligence Labs; official QAD INT4 GGUF and vision projector.",
+  "publisher": "https://dev.meta.ai/models/muse-glimmer",
+  "configuration": "Official Q4_K trained-INT4 codes; CPU projector, ngl40 (39 language blocks + output on GPU, 13 blocks on CPU), one 256K FP16-cache slot; no speculative drafter. Configuration is source-informed and unmeasured, owner requested no tests/inference.",
+  "files": [
+    {
+      "name": "Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+      "path": "Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+      "bytes": 15686273440,
+      "sha256": "ded20b3bb3e98b9872a53e6e4c59b4b2e4c77d793c9559ac5c534d415addeb91"
+    },
+    {
+      "name": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
+      "path": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
+      "bytes": 1664293760,
+      "sha256": "7b7ccaf0d05732d42c6c41add16616086cffdf426c7c55b9460db82429da2827"
+    },
+    {
+      "name": "LICENSE",
+      "path": "LICENSE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "name": "USAGE_POLICY.md",
+      "path": "USAGE_POLICY.md",
+      "bytes": 5238,
+      "sha256": "d04f6dc1bba1bdef906c089b0e1b773dbdcc2189165f8ee776ba8f54081056af"
+    }
+  ]
+}

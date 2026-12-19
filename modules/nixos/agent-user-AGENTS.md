@@ -8,7 +8,7 @@ are. Every agent reads this same file and the same skills, and any of you
 may take any task. The owner reaches you through Paseo. This is not a cloud container: anything you write is
 on the owner's machine.
 
-The local Qwen3.8-27B agent has the same access and tools and may do work
+The local model in the Pi harness has the same access and tools and may do work
 like any other agent. That does not mean equal capability: do not use it
 for reviews, alternative opinions or independent checks of another
 agent's work.
