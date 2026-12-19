@@ -3,6 +3,7 @@
   llama-cpp-vulkan,
   fetchFromGitHub,
   fetchurl,
+  python3,
 }:
 
 # TODO: drop when nixpkgs includes Muse Glimmer 1.5 vision (upstream PR35153).
@@ -52,7 +53,10 @@ llama-cpp-vulkan.overrideAttrs (old: {
     } -C "$glimmerShaderc/third_party/spirv-headers"
     cmakeFlagsArray+=("-DGGML_VULKAN_SHADERC_SOURCE_DIR=$glimmerShaderc")
   '';
-  nativeBuildInputs = builtins.filter (x: lib.getName x != "npm-config-hook") old.nativeBuildInputs;
+  # Shaderc/SPIRV generators need Python even when vendor tests are disabled.
+  nativeBuildInputs =
+    builtins.filter (x: lib.getName x != "npm-config-hook") old.nativeBuildInputs
+    ++ [ python3 ];
   cmakeFlags =
     map (
       flag:
