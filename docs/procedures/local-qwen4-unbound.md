@@ -1,92 +1,79 @@
 # Optional Qwen4 Unbound on torrent
 
-The normal `qwen4-35b-a3b` remains the default. This adds the explicitly selectable
-`local/qwen4-35b-a3b-unbound` in the existing Pi provider and exclusive router.
-It is **Qwen4-35B-A3B-Unbound by nokeep**, v1.3, the selected optional reduced-refusal candidate,
-not an established best model or a demonstrated improvement on legitimate AI work.
-SC117 remains a viable tested alternate; it is not installed as an extra choice.
+Stock `qwen4-35b-a3b` remains the default. The optional ID is unchanged:
+`local/qwen4-35b-a3b-unbound`. The owner selected an upgrade to nokeep's **v1.4
+IQ4_XS** on 2026-12-19, without new tests, benchmarks or inference. The older
+v1.0/v1.3 results below belong to those exact artifacts; no weight-quality pass
+or measured refusal advantage is transferred to v1.4.
 
-## Status and selection
+## Selection and reconstruction — 2026-12-19
 
-The selected v1.3 artifact passed full-hash verification, a smoke test of the
-declared model ID (serving, tools, media, lifecycle) and one independently
-checked AI task. Trial receipts are in `~/Agent/scratch/qwen4-trial/reduced-trial/`.
-Verified files are prepared in `/srv/models/qwen4-35b-a3b-unbound/`; this work
-activates nothing.
-
-After qualification, owner review/merge, file preparation and normal NixOS
-activation, select explicitly:
+After owner merge and NixOS activation:
 
 ```sh
 local_pi=$(jq -er '.agents.providers."local-pi".command[0]' /home/agent/.paseo/config.json)
 "$local_pi" --model local/qwen4-35b-a3b-unbound --thinking high
 ```
 
-`"$local_pi" --model local/qwen4-35b-a3b --thinking high` selects normal again;
-`"$local_pi" --model local/qwen3.8-27b` selects the existing fallback. This uses
-the managed absolute executable because `pi` need not be on the shell PATH.
-Omit `--model` to
-keep the normal default. No new Paseo provider, port, daemon, credential,
-firewall rule or cache policy is needed. A selection unloads the previous model;
-these are alternative backends, not concurrent GPU loads.
+Select `local/qwen4-35b-a3b` to return to stock; omitting `--model` in a fresh
+session preserves the stock default. Qwen3.8 is retired. Existing saved sessions
+must select an available ID explicitly; their histories are not rewritten.
+No additional provider, daemon, port, credential or firewall rule is added.
+All backends remain mutually exclusive with TTL300 and the existing gaming block.
 
-## Reconstruct the selected v1.3 artifact
+[`files/qwen4-unbound-model.json`](../../files/qwen4-unbound-model.json) pins
+per-file source, revision, bytes and SHA256. Current production destination:
+`/srv/models/qwen4-35b-a3b-unbound/v1.4-5602bf05/`. The former v1.3 files stay
+untouched at the parent directory until owner activation releases their live
+references. [Cutover and cleanup](local-model-refresh-2026-12.md) describes that boundary.
 
-[`files/qwen4-unbound-model.json`](../../files/qwen4-unbound-model.json) pins every
-file's publisher, revision, path, byte count and SHA256. A per-file source overrides
-the manifest default. The mix is intentional:
+- New main: [nokeep GGUF at 5602bf05badf05ff423cefbda65ce652deeab713](https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-GGUF/tree/5602bf05badf05ff423cefbda65ce652deeab713),
+  IQ4_XS first shard, 20,707,090,560 bytes, SHA256
+  `08cd862e2465aff4bc92291acf447fa789cacdc30beec29b1f314864543884bd`.
+- Unchanged PLE and CPU projector: [Unsloth 85a51187d937d87d799be9a10fa30732ee31432c](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/85a51187d937d87d799be9a10fa30732ee31432c).
+  PLE SHA256 `419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4`
+  matches the current nokeep companion. Its installed basename must be Unbound's
+  `...-00002-of-00002.gguf`. The frozen projector is publisher-supported for
+  reuse, not byte-identical to nokeep's differently wrapped projector.
+- Exact nokeep NOTICE and base Apache license are retained alongside the files.
+  The publisher's NOTICE adds an attribution condition when offering the model
+  to others; the display name credits nokeep. This config does not redistribute
+  weights. Read the pinned documents rather than treating this as legal advice.
 
-- Main: [nokeep GGUF](https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-GGUF),
-  revision `9d7d7a9d4d913c358be99a4e760ad3e44bdc8c09`, IQ4_XS first shard,
-  20,707,091,136 bytes, SHA256
-  `16d9615a45df608ff444c1589e6737d559fffb5a48e92d5f98f04b27d31e3d46`.
-- PLE and CPU vision projector: frozen [Unsloth publisher files](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF),
-  revision `85a51187d937d87d799be9a10fa30732ee31432c`, as actually tested with
-  normal. The PLE hash is identical to nokeep's published companion; its local
-  filename must use the **Unbound** shard basename. The frozen projector is
-  publisher-supported for reuse, but is not byte-identical to Unbound's own
-  differently wrapped projector. The manifest names the actual Unsloth source.
-- Pinned nokeep NOTICE and base Apache license, retained with the model files.
-
-To reproduce foreground preparation as the agent user with model-store write access:
+Foreground reconstruction as the agent user with model-store write access:
 
 ```sh
-python3 -I files/fetch-qwen4.py --manifest files/qwen4-unbound-model.json /srv/models/qwen4-35b-a3b-unbound
+python3 -I files/fetch-qwen4.py --manifest files/qwen4-unbound-model.json /srv/models/qwen4-35b-a3b-unbound/v1.4-5602bf05
 ```
 
-The existing normal-model invocation remains compatible:
+The existing stock invocation is unchanged:
 
 ```sh
 python3 -I files/fetch-qwen4.py /srv/models/qwen4-35b-a3b
 ```
 
-The shared helper locks the destination, resumes `.part` files, verifies complete
-bytes/hashes before rename, refuses to overwrite a mismatched existing file, and
-replaces `provenance.json` atomically. To reuse already verified local bytes of this exact manifest, first
-use `cp -L` to copy them to corresponding complete `.part` names in the new
-directory; dereference the scratch PLE/projector symlinks so the installation
-contains regular files. The same helper verifies/publishes them without a new
-download. An existing provenance receipt binds the destination model identity;
-a different model manifest is rejected before any model-file write. Do not copy them
-over live final filenames or select the optional model before successful
-verification of **all** files. Do not delete the normal model or its backup.
-
-The publisher labels the model Apache-2.0; its NOTICE also states an additional
-attribution condition for offering the model to others. The exact pinned NOTICE
-is preserved, and the model display name credits nokeep; the Apache license and
-original Qwen attribution remain. This configuration does not redistribute weights.
-[Publisher card and NOTICE](https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-GGUF/tree/9d7d7a9d4d913c358be99a4e760ad3e44bdc8c09)
-are the source, not an independent legal interpretation.
+The shared helper locks the destination, resumes `.part` files, checks full
+bytes/SHA256 before atomic rename, refuses mismatched complete files or conflicting
+provenance, and atomically publishes `provenance.json` after all files verify.
+To import existing downloaded bytes, copy them to matching `.part` names in the
+new directory first. Unchanged PLE/projector may be hardlinked from the normal
+model on the same dataset: the helper verifies their actual contents, and their
+source hashes stay explicit. Do not overwrite live final files or delete stock
+weights/backups. Downloads from agent-task go to scratch; `/srv/models` preparation
+runs only in the foreground session.
 
 ## Operating policy
 
 Both Qwen4 entries share the same command/profile and Pi parameters:
 CPU28, one 262144-token slot, Q8 KV, lazy CPU PLE, CPU projector, MTP2,
-Pi1.7/high, 8192 response tokens including reasoning, reserve32768/keep16384.
+Pi/high, 8192 response tokens including reasoning, reserve32768/keep16384.
+The managed Pi version follows the system package pin; the older comparison
+used Pi1.7, rather than establishing results for every subsequent version.
 Low/high/xhigh/off mappings and off-mode sampling remain native; no global
-thinking override. Qwen3.8 keeps its separate defaults.
+thinking override. Glimmer uses its own native effort mapping; Qwen3.8 is retired.
 
-The evaluated optional command resolves to the **same** tested
+The optional entry retains the **same source and patches** as stock. The prior
+v1.3 evaluated command resolved to the tested
 `/nix/store/hcrbvvg3nn830zx742yqwd38rxa3hg4v-llama-cpp-qwen4-1.1.1` runtime as normal.
 The guard has a new store path because startup admission now uses 6 GiB
 instead of 24 GiB; the running 6 GiB floor, VRAM 8/22 GiB and other protections remain.
@@ -157,7 +144,7 @@ Raw local receipts (public synthetic tasks, no private transcripts published):
 Primary source research and license/provenance receipts:
 `~/Agent/scratch/qwen4-trial/unbound-research/` and `reduced-trial/integration-sources/`.
 
-## v1.3 selection and remaining qualification — 2026-12-11
+## Historical v1.3 qualification — 2026-12-11
 
 The owner selected the Unbound family and v1.3 and ended the variant tournament.
 The table above applies **only** to old v1.0 main20700930784 bytes/SHA256

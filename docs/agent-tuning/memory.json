@@ -154,6 +154,20 @@
           "observed": null,
           "by_family": null,
           "status": "proposed"
+        },
+        {
+          "date": "2026-12-19",
+          "commit": "local-ai: add Glimmer, update Unbound and retire Qwen3.8",
+          "files": [
+            "modules/nixos/agent-user-AGENTS.md",
+            "modules/home-manager/claude-code/skills/local-ai/SKILL.md"
+          ],
+          "what": "Remove the retired local model identity and fallback guidance; document the two optional available IDs and native Glimmer effort limits without changing the stock Qwen4 default.",
+          "why": "The owner retired Qwen3.8 and added Glimmer; old instructions would send helpers or resumed sessions to a removed route or apply Qwen-only thinking kwargs to Glimmer.",
+          "predicted": "For the first ten observed helper calls following this guidance after activation, zero use the retired qwen3.8-27b ID and zero send Qwen-specific enable_thinking to Glimmer. Report actual counts if fewer occur, without treating missing observations as success. Fewer than 500 owner messages remains insufficient for babysitting-rate improvement.",
+          "observed": null,
+          "by_family": null,
+          "status": "proposed"
         }
       ],
       "baseline": null

@@ -1,17 +1,17 @@
 {
   "repository": "nokeepai/Qwen4-35B-A3B-Unbound-GGUF",
-  "revision": "9d7d7a9d4d913c358be99a4e760ad3e44bdc8c09",
+  "revision": "5602bf05badf05ff423cefbda65ce652deeab713",
   "attribution": "Qwen4-35B-A3B-Unbound by nokeep; derived from Qwen/Qwen4-35B-A3B, quantized by nokeep. Frozen PLE/projector published by Unsloth.",
   "publisher": "https://nokeep.ai/labs/models/qwen4-unbound/",
-  "configuration": "Selected v1.3 mixed artifact: Unbound IQ4_XS main + frozen normal PLE and CPU projector. Minimal serving/tool/media/lifecycle and one independently checked toy AI task passed; older v1.0 broad quality results remain separate. Projector reuse is publisher-supported, not byte identity with Unbound projector.",
+  "configuration": "Selected v1.4 mixed artifact: new Unbound IQ4_XS main, unchanged frozen normal PLE and CPU projector. Byte/hash staging only; no new inference or quality qualification, at owner request. Historical v1.0/v1.3 results do not transfer to these weights.",
   "files": [
     {
       "repository": "nokeepai/Qwen4-35B-A3B-Unbound-GGUF",
-      "revision": "9d7d7a9d4d913c358be99a4e760ad3e44bdc8c09",
+      "revision": "5602bf05badf05ff423cefbda65ce652deeab713",
       "path": "IQ4_XS/Qwen4-35B-A3B-Unbound-IQ4_XS-00001-of-00002.gguf",
       "name": "Qwen4-35B-A3B-Unbound-IQ4_XS-00001-of-00002.gguf",
-      "bytes": 20707091136,
-      "sha256": "16d9615a45df608ff444c1589e6737d559fffb5a48e92d5f98f04b27d31e3d46"
+      "bytes": 20707090560,
+      "sha256": "08cd862e2465aff4bc92291acf447fa789cacdc30beec29b1f314864543884bd"
     },
     {
       "path": "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf",
@@ -44,5 +44,5 @@
       "sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a"
     }
   ],
-  "version": "v1.3"
+  "version": "v1.4"
 }

@@ -16,8 +16,14 @@ It defaults to high effort in the native template. For a quick
 answer, add `"chat_template_kwargs":{"enable_thinking":false}` with Qwen's
 non-thinking sampling: `"temperature":0.7,"top_p":0.8,"presence_penalty":1.5`.
 Context is 256K tokens; the response ceiling above includes reasoning. Send
-images as PNG or JPEG. Qwen3.8 remains available as `qwen3.8-27b` with 64K
-context and medium default effort.
+images as PNG or JPEG. Stock Qwen4 remains the default. Optional choices are
+`qwen4-35b-a3b-unbound` (v1.4, same Qwen4 settings) and
+`muse-glimmer-1.5-30b` (official INT4, text/images, 256K/8192). Glimmer uses native
+low/medium/high/xhigh reasoning; it has no Qwen thinking-off mode. Do not send
+Qwen-specific `enable_thinking` kwargs to Glimmer. It uses a separate pinned
+runtime and CPU vision projection; performance/vision were not tested at the
+owner's request. Qwen3.8 has been retired; saved sessions selecting it must
+switch explicitly to an available ID.
 
 As an agent: Paseo's `local-pi` provider (`paseo run --provider local-pi`).
 

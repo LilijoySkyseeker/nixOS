@@ -2,7 +2,8 @@
 
 Goal: useful private, uncapped agent work on the existing 7900 XTX, with the
 owner's desktop and games taking priority. No hardware change, training, cloud
-fallback or desktop rendering move. Qwen3.8 stays available.
+fallback or desktop rendering move. Qwen3.8 was retired in the
+[December refresh](local-model-refresh-2026-12.md); stock Qwen4 remains the default.
 
 ## Selected stack
 
@@ -21,8 +22,8 @@ fallback or desktop rendering move. Qwen3.8 stays available.
   native high default is left implicit so client off-mode requests do not conflict with a forced high
   server setting.
 - Pi 1.7, native high effort, 8192 output tokens. Qwen4 supports low/high/xhigh/off;
-  Pi medium maps to high. The Qwen3.8 medium mapping is separate.
-- Qwen4 alone has a Pi compaction override: reserve 32768 / keep 16384. The
+  Pi medium maps to high.
+- Qwen4 has a Pi compaction override: reserve 32768 / keep 16384. The
   threshold is 229376 tokens, with room for an 8192-token response, Pi's
   4096-token safety margin and bounded tool bursts. Recent useful history and
   summaries remain; compaction is enabled. A single huge current turn can still
@@ -35,7 +36,8 @@ The response ceiling includes reasoning; the completed capacity runs did not
 hit it. It is not a claim that every task or xhigh response fits within 8192 tokens.
 
 Optional reduced-refusal model: [Unbound qualification and selection](local-qwen4-unbound.md).
-Normal remains the default; the separate optional integration is provisional and draft.
+Normal remains the default. Glimmer is also selectable; see the
+[December refresh](local-model-refresh-2026-12.md).
 
 ## Model files and reconstruction
 
@@ -53,7 +55,8 @@ and refuses to overwrite an existing file that fails verification. Keep the
 manifest with the model files as `provenance.json`. A destination lock serializes
 concurrent fetches through verification/publication; provenance is replaced
 atomically, so an interrupted recheck preserves the previous receipt. Do not remove the dataset,
-its homelab backup, or the Qwen3.8 directory.
+its homelab backup. Retired Qwen3.8 data is removed only after activation
+releases its live route, as described in the refresh procedure.
 
 ## Desktop and gaming behavior
 
@@ -112,23 +115,15 @@ Actual daytime/game acceptance remains the owner's observation after activation.
 The superseded ARC-credit prototype/48GiB cap proposal stays archived in
 `~/Agent/scratch/qwen4-trial/arc-assessment/`; it is not shipped or required.
 
-## Fallback and activation
+## Selection and activation
 
-The owner reviews/merges the PR and performs the normal root rebuild/switch on
-torrent. No activation was done by the implementation agent. New local Pi
-sessions then default to Qwen4. Existing saved sessions keep their model;
-select Qwen4 explicitly when continuing an older session to use the larger
-window without deleting its history.
-Explicit fallback, through the same exclusive router:
-
-```sh
-pi --model local/qwen3.8-27b --thinking medium
-```
-
-A NixOS generation rollback restores the previous declared service, Pi model
-catalog and default model. The merged settings can retain the unused Qwen4
-compaction override; it does not apply to Qwen3.8. The old weights and model ID
-remain present throughout. There is no new service, port, credential, firewall rule or manual app setting.
+The owner merges and performs the normal root rebuild/switch on torrent.
+No activation is performed by the implementation agent. New local Pi sessions
+continue to default to stock Qwen4. Saved sessions retain their selected model;
+select `local/qwen4-35b-a3b` explicitly when continuing a retired Qwen3.8 session.
+Optional Unbound and Glimmer use the same exclusive router; selecting stock
+again unloads the optional backend. [Refresh and cleanup](local-model-refresh-2026-12.md)
+describes model-file retention and the limits of generation rollback after deletion.
 
 ## Measured selection, 2026-12-07
 
@@ -402,7 +397,8 @@ Then run one normal daytime local session and a `gamemoderun` game to judge
 responsiveness and unload latency. The guard is sampled, not a hard allocation
 cap; acceptance of how the desktop feels remains the owner's decision. The
 prepared files need no additional download. All temporary trial units are
-stopped; production remains Qwen3.8/Pi until that root switch.
+stopped. This was the original pre-activation handoff; current selected IDs and
+subsequent upgrades are in the December refresh procedure.
 
 Raw fixtures, logs, native sessions and candidate receipts are in
 `~/Agent/scratch/qwen4-trial/`; the owner-facing research note is

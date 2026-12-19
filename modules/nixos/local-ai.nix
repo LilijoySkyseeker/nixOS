@@ -47,14 +47,10 @@ _: {
         ];
       });
       models = "/srv/models";
-      llamaServer = lib.getExe' pkgs.llama-cpp-vulkan "llama-server";
+      glimmerServer = lib.getExe' (pkgs.callPackage ../../files/llama-glimmer.nix { }) "llama-server";
       qwen4Server = lib.getExe' (pkgs.callPackage ../../files/llama-qwen4.nix { }) "llama-server";
       qwen4Guard = "${pkgs.python3}/bin/python3 -I ${./local-ai/desktop-guard.py}";
       swapUrl = "http://127.0.0.1:${toString config.services.llama-swap.port}";
-
-      # qwen's template raises on a system message after the first; this one
-      # renders it as a system turn
-      qwenTemplate = ./local-ai/qwen3.8-mid-system.jinja;
 
       gamingMarker = "/run/local-ai/gaming";
 
@@ -118,6 +114,15 @@ _: {
       );
 
       qwen4Pi = {
+        # Keep Qwen-specific kwargs out of other families sharing this provider.
+        compat = {
+          thinkingFormat = "chat-template";
+          chatTemplateKwargs = {
+            enable_thinking."$var" = "thinking.enabled";
+            reasoning_effort."$var" = "thinking.effort";
+            preserve_thinking = true;
+          };
+        };
         reasoning = true;
         input = [
           "text"
@@ -166,15 +171,6 @@ _: {
             baseUrl = "${swapUrl}/v1";
             api = "openai-completions";
             apiKey = "local";
-            # Each model maps Pi's levels to its native template efforts.
-            compat = {
-              thinkingFormat = "chat-template";
-              chatTemplateKwargs = {
-                enable_thinking."$var" = "thinking.enabled";
-                reasoning_effort."$var" = "thinking.effort";
-                preserve_thinking = true;
-              };
-            };
             models = [
               (
                 qwen4Pi
@@ -191,29 +187,28 @@ _: {
                 }
               )
               {
-                id = "qwen3.8-27b";
-                name = "Qwen3.8-27B (local)";
+                id = "muse-glimmer-1.5-30b";
+                name = "Muse Glimmer 1.5 30B (official INT4, local)";
                 reasoning = true;
                 input = [
                   "text"
                   "image"
                 ];
-                # the template knows low, medium and xhigh
+                # Native 1.5 supports four efforts, not Qwen's thinking toggle.
                 thinkingLevelMap = {
+                  off = null;
                   minimal = null;
                   low = "low";
                   medium = "medium";
-                  high = "xhigh";
+                  high = "high";
+                  xhigh = "xhigh";
                 };
-                # Qwen's non-thinking sampling; thinking uses the server's
-                samplingParamsByThinkingLevel.off = {
-                  temperature = 0.7;
-                  top_p = 0.8;
-                  presence_penalty = 1.5;
+                compat = {
+                  thinkingFormat = "chat-template";
+                  chatTemplateKwargs.reasoning_effort."$var" = "thinking.effort";
                 };
-                # the server's -c
-                contextWindow = 65536;
-                maxTokens = 32768;
+                contextWindow = 262144;
+                maxTokens = 8192;
               }
             ];
           };
@@ -226,7 +221,7 @@ _: {
           defaultModel = "qwen4-35b-a3b";
           # Reserve response/safety room plus tool bursts; keep useful recent work.
           compaction.modelOverrides =
-            lib.genAttrs [ "local/qwen4-35b-a3b" "local/qwen4-35b-a3b-unbound" ]
+            lib.genAttrs [ "local/qwen4-35b-a3b" "local/qwen4-35b-a3b-unbound" "local/muse-glimmer-1.5-30b" ]
               (_: {
                 reserveTokens = 32768;
                 keepRecentTokens = 16384;
@@ -345,25 +340,21 @@ _: {
           models = {
             "qwen4-35b-a3b" = qwen4Backend "qwen4-35b-a3b" "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf";
             "qwen4-35b-a3b-unbound" =
-              qwen4Backend "qwen4-35b-a3b-unbound" "Qwen4-35B-A3B-Unbound-IQ4_XS-00001-of-00002.gguf";
-            "qwen3.8-27b" = {
+              qwen4Backend "qwen4-35b-a3b-unbound/v1.4-5602bf05" "Qwen4-35B-A3B-Unbound-IQ4_XS-00001-of-00002.gguf";
+            "muse-glimmer-1.5-30b" = {
               cmd = lib.concatStringsSep " " [
-                llamaServer
-                "--port \${PORT}"
-                # Unsloth's Dynamic 3.1 re-upload of 2026-11-11
-                "-m ${models}/qwen3.8-27b/Qwen3.8-27B-UD3.1-Q4_K_M.gguf"
-                "--mmproj ${models}/qwen3.8-27b/mmproj-F16.gguf"
-                # one slot, flash attention on, q8_0 KV: about 20.5 GB in VRAM,
-                # where f16 KV over 4 auto slots filled the card and spilled to GTT
-                "-ngl 99 -c 65536 -np 1 -fa on -ctk q8_0 -ctv q8_0"
-                # the model's own multi-token prediction head, about 2x generation
-                "--spec-type draft-mtp"
-                # Qwen's thinking-mode sampling; llama-server's defaults differ
-                "--temp 1.0 --top-p 0.95 --top-k 20 --min-p 0"
-                "--jinja --chat-template-file ${qwenTemplate}"
-                # the template defaults to xhigh, which thinks for minutes over small tasks
-                "--chat-template-kwargs '{\"reasoning_effort\":\"medium\"}'"
-                "--metrics"
+                qwen4Guard
+                glimmerServer
+                "--host 127.0.0.1 --port \${PORT}"
+                "-m ${models}/muse-glimmer-1.5-30b/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
+                "--mmproj ${models}/muse-glimmer-1.5-30b/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf"
+                "--no-mmproj-offload --image-max-tokens 4096"
+                # Dense model: 39 blocks + output on GPU, 13 blocks on CPU.
+                # FP16 is the publisher's supported baseline cache, no open SWA patch.
+                "-ngl 40 -c 262144 -np 1 -fa on -ctk f16 -ctv f16 --fit off"
+                "--load-mode mmap"
+                "--temp 1.0 --top-p 0.95 --top-k 64 --min-p 0"
+                "--jinja --reasoning-effort high --metrics"
               ];
             };
           };
