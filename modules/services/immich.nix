@@ -4,7 +4,12 @@ let
 in
 {
   flake.modules.nixos.immich =
-    { config, lib, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     {
 
       # version-exact so a bump re-breaks the build instead of silently
@@ -19,6 +24,35 @@ in
         # on jellyfin's zdata/storage/storage dataset (zrepl + restic backed)
         mediaLocation = "/storage/immich";
       };
+
+      # exiftool 13.20 to 13.67 evals Perl from a crafted image's metadata when
+      # read with the Struct option, which exiftool-vendored passes by default
+      # (CVE-2026-151084), so any image Immich read could run code as immich.
+      # nixpkgs removes the hoisted exiftool-vendored.pl link before the build only, so
+      # exiftool-vendored still finds its own bundled 13.53 through its private
+      # link; removing that makes it fall back to the wrapper's PATH, which then
+      # carries 13.68.
+      # TODO: drop when nixos-26.05's Immich runs exiftool 13.68 or later (https://seclists.org/oss-sec/2026/q4/1136)
+      services.immich.package =
+        let
+          exiftool = pkgs.exiftool.overrideAttrs (old: rec {
+            version = "13.68";
+            name = lib.replaceStrings [ old.version ] [ version ] old.name;
+            src = pkgs.fetchFromGitHub {
+              owner = "exiftool";
+              repo = "exiftool";
+              tag = version;
+              hash = "sha256-7p0L8QJQs2TiZOGU/F0nHqs+ATuyAiUug9Y7l8D3Whg=";
+            };
+          });
+        in
+        (pkgs.immich.override { inherit exiftool; }).overrideAttrs (old: {
+          postInstall = (old.postInstall or "") + ''
+            pnpmStore="$out/lib/node_modules/immich/node_modules/.pnpm"
+            rm "$pnpmStore"/exiftool-vendored@*/node_modules/exiftool-vendored.pl
+            rm -r "$pnpmStore"/exiftool-vendored.pl@* "$pnpmStore"/node_modules/exiftool-vendored.pl
+          '';
+        });
 
       systemd = {
         # upstream's `e` rule never creates a non-default mediaLocation
