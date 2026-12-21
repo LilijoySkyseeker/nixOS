@@ -2,6 +2,24 @@
 {
   perSystem = _: {
     checks = {
+      desk =
+        let
+          pkgs = inputs.nixos-raspberrypi.inputs.nixpkgs.legacyPackages.x86_64-linux;
+        in
+        pkgs.runCommand "desk-tests"
+          {
+            nativeBuildInputs = [
+              pkgs.nodejs
+              (import ../../hosts/desk/python.nix pkgs)
+            ];
+          }
+          ''
+            cd ${../../hosts/desk}
+            TZ=America/Los_Angeles node test.js
+            python -B -m unittest
+            touch "$out"
+          '';
+
       zrepl-replication = import ../../tests/zrepl-replication.nix {
         pkgs = config.flake.pkgsUnstable;
         zreplModule = config.flake.modules.nixos."zrepl";

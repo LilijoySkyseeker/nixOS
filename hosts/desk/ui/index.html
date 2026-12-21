@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src file:; style-src file:">
+<title>Desk</title>
+<link rel="stylesheet" href="file:///etc/desk-palette.css">
+<link rel="stylesheet" href="desk.css">
+<main>
+  <header><time id="clock"></time><span id="date"></span></header>
+  <section id="panel"></section>
+  <footer id="status"></footer>
+</main>
+<nav aria-label="Display">
+  <button><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="16" rx="4"/><path d="M5 11h14M9 14h.1m5.9 0h.1M9 18l-3 4m9-4 3 4"/></svg>Transit</button>
+  <button><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2m0-16-2 2M6 18l-2 2"/></svg>Weather</button>
+  <button><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 2v6m8-6v6M7 15h5"/></svg>Calendar</button>
+</nav>
+<script src="logic.js"></script>
+<script src="desk.js"></script>
+</html>

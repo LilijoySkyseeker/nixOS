@@ -27,6 +27,9 @@
 
   networking.hostName = "torrent";
 
+  # Build the desk SD image and run the fleet host checks locally.
+  boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
+
   boot.supportedFilesystems = [ "zfs" ];
   services.zfs = {
     autoScrub.enable = true;

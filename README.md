@@ -1,7 +1,7 @@
 # Lilijoy's NixOS Machines
 
-A flake-based NixOS/home-manager configuration for four machines
-(`thinkpad`, `torrent`, `homelab`, `vps`), managed from one
+A flake-based NixOS/home-manager configuration for five machines
+(`thinkpad`, `torrent`, `homelab`, `vps`, [`desk`](hosts/desk)), managed from one
 repo. Covers disko partitioning, sops-nix secrets, impermanence,
 home-manager, and a distributed multi-host flake setup.
 

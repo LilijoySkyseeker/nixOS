@@ -3,6 +3,7 @@
 
   # use `nix flake metadata` to see duplicated sources
   inputs = {
+    nixos-raspberrypi.url = "github:nvmd/nixos-raspberrypi";
     nixpkgs-stable.url = "nixpkgs/nixos-26.05";
 
     nixpkgs-unstable.url = "nixpkgs/nixos-unstable";
