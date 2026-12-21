@@ -9,6 +9,19 @@ let
 in
 {
   flake.nixosConfigurations = {
+    desk = inputs.nixos-raspberrypi.lib.nixosSystem {
+      specialArgs.deskPalette = config.flake.theme.palette;
+      # Use the Pi project’s signed kernel cache on desk only.
+      trustCaches = true;
+      modules = [
+        inputs.nixos-raspberrypi.nixosModules.sd-image
+        inputs.nixos-raspberrypi.nixosModules.raspberry-pi-5.base
+        inputs.nixos-raspberrypi.nixosModules.raspberry-pi-5.display-vc4
+        nixosModules."pull-deploy"
+        { system.configurationRevision = inputs.self.rev or inputs.self.dirtyRev or null; }
+        ../../hosts/desk/configuration.nix
+      ];
+    };
     thinkpad = inputs.nixpkgs-unstable.lib.nixosSystem {
       specialArgs = {
         inherit inputs;
