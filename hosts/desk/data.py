@@ -104,7 +104,7 @@ def stamp(value):
     return int(datetime.fromisoformat(value).timestamp())
 
 
-def predictions(result, label):
+def predictions(result, route, label):
     delivery = result["ServiceDelivery"]["StopMonitoringDelivery"]
     if isinstance(delivery, list):
         delivery = delivery[0]
@@ -113,13 +113,13 @@ def predictions(result, label):
     rows = []
     for visit in delivery.get("MonitoredStopVisit", []):
         journey = visit["MonitoredVehicleJourney"]
-        if str(journey["LineRef"]) != "48" or journey.get("Monitored") is False:
+        if str(journey["LineRef"]) != route or journey.get("Monitored") is False:
             continue
         call = journey["MonitoredCall"]
         t = call.get("ExpectedDepartureTime") or call.get("ExpectedArrivalTime")
         if t:
             rows.append(dict(at=stamp(t), name=label))
-    return dict(at=stamp(delivery.get("ResponseTimestamp") or result["ServiceDelivery"]["ResponseTimestamp"]),
+    return dict(route=route, at=stamp(delivery.get("ResponseTimestamp") or result["ServiceDelivery"]["ResponseTimestamp"]),
                 rows=sorted(rows, key=lambda row: row["at"]))
 
 
@@ -127,7 +127,7 @@ def muni(settings):
     data = fetch("https://api.511.org/transit/StopMonitoring",
                  api_key=settings["token"], agency="SF", stopcode=settings["west"],
                  format="json")
-    return predictions(json.loads(data), "Noe Valley · Ocean Beach")
+    return predictions(json.loads(data), settings["route"], settings["destination"])
 
 
 def deployment(_settings):

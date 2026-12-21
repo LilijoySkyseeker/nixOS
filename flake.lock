@@ -548,6 +548,7 @@
       "original": {
         "owner": "nvmd",
         "repo": "nixos-raspberrypi",
+        "rev": "68b678bfb85d5b4cabd84528ce4d5a38cf38013e",
         "type": "github"
       }
     },

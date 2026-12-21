@@ -35,7 +35,7 @@ function render() {
   document.querySelector("#date").textContent = format(t,{weekday:"long",month:"short",day:"numeric"});
   panel.replaceChildren();
   const missing = [];
-  if (feeds.deployment && t - feeds.deployment.at > 172800) missing.push("Update overdue");
+  if (!feeds.deployment || t - feeds.deployment.at > 172800) missing.push("Update overdue");
   function usable(key, label, maxAge) {
     if (fresh(feeds[key],t,maxAge)) return true;
     missing.push(label + (feeds[key] ? " stale" : " offline"));
@@ -52,7 +52,7 @@ function render() {
   }
   if (pane === "Transit") {
     departures("bart","BART  /  North & East Bay",3);
-    departures("muni","Muni 48  /  Westbound",2);
+    departures("muni","Muni "+(feeds.muni?.route || "")+"  /  Westbound",2);
   } else if (pane === "Calendar") {
     add("h2","Upcoming  /  Google Calendar");
     const rows = cal ? feeds.calendar.rows.filter(e=>e.at>=t).slice(0,5) : [];

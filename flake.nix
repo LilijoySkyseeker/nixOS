@@ -3,7 +3,9 @@
 
   # use `nix flake metadata` to see duplicated sources
   inputs = {
-    nixos-raspberrypi.url = "github:nvmd/nixos-raspberrypi";
+    # Review Pi module and cache-key changes separately from daily channel updates.
+    nixos-raspberrypi.url = "github:nvmd/nixos-raspberrypi/68b678bfb85d5b4cabd84528ce4d5a38cf38013e";
+    nixos-raspberrypi.inputs.nixpkgs.url = "https://channels.nixos.org/nixos-26.11/nixexprs.tar.zst";
     nixpkgs-stable.url = "nixpkgs/nixos-26.05";
 
     nixpkgs-unstable.url = "nixpkgs/nixos-unstable";

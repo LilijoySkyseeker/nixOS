@@ -27,7 +27,7 @@ sudo sh -c 'umask 077 && openssl passwd -6 > /mnt/desk/var/lib/desk/root.hash'
 sudoedit /mnt/desk/var/lib/desk/settings.json
 ```
 
-Use this shape with the desired coordinates, BART platform stop ID, westbound 48 stop code, [511 API token](https://511.org/open-data/token) and [Google secret iCal URL](https://support.google.com/calendar/answer/37648). Omit unavailable feeds. Keep the card physically secure, as it holds these credentials in plaintext. Never put them in the repository or the image.
+Use this shape with the desired coordinates, BART platform stop ID, westbound Muni stop code, route and destination, [511 API token](https://511.org/open-data/token) and [Google secret iCal URL](https://support.google.com/calendar/answer/37648). Omit unavailable feeds. Keep the card physically secure, as it holds these credentials in plaintext. Never put them in the repository or the image.
 
 ```json
 {
@@ -35,6 +35,8 @@ Use this shape with the desired coordinates, BART platform stop ID, westbound 48
   "longitude": -122.42,
   "platform": "replace",
   "west": "replace",
+  "route": "replace",
+  "destination": "replace",
   "token": "replace",
   "calendar": "replace"
 }
@@ -49,3 +51,5 @@ Verify HDMI, touch on each right-hand button, local time, calendar recurrence, B
 From this directory run `TZ=America/Los_Angeles node test.js` and `python -B -m unittest` with the Python packages in configuration.nix. Check the deployed services with `journalctl -u desk-data -u cage-tty1 -u pull-deploy`.
 
 Desk accepts the Pi project's signed cache for kernel updates. The other hosts keep their existing trust settings. The footer warns if the fleet deployment marker is over two days old. Use a clean merged revision for the final image. If a test image remains on a branch, reflash the merged image or run `nixos-rebuild switch --flake github:LilijoySkyseeker/nixOS/master#desk` on its console to rejoin updates.
+
+The module revision is pinned for separate review. Its NixOS 26.11 input tracks channel fixes independently. Include that channel and the vendor kernel in the fleet security check. A Pi cache miss can still require a local build. Verify kernel substitution before changing the pin.

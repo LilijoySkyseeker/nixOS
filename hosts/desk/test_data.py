@@ -28,10 +28,10 @@ END:VCALENDAR"""
 
     def test_bus(self):
         visit = {"MonitoredVehicleJourney": {
-            "LineRef": "48", "MonitoredCall": {"ExpectedArrivalTime": "2026-12-20T16:01:00Z"}
+            "LineRef": "42", "MonitoredCall": {"ExpectedArrivalTime": "2026-12-20T16:01:00Z"}
         }}
         delivery = {"ResponseTimestamp": "2026-12-20T16:00:00Z", "MonitoredStopVisit": [visit]}
-        result = predictions({"ServiceDelivery":{"StopMonitoringDelivery":delivery}}, "West")
+        result = predictions({"ServiceDelivery":{"StopMonitoringDelivery":delivery}}, "42", "West")
         self.assertEqual(result["rows"], [{"at":result["at"]+60,"name":"West"}])
 
     def test_direction_on_shared_platform(self):
