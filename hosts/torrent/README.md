@@ -26,6 +26,8 @@ result=$(nix build --no-link --print-out-paths --impure --expr '
     arm = flake.inputs.nixpkgs-unstable.legacyPackages.aarch64-linux;
   in derivation {
     name = "arm-check";
+    # Force a fresh build even if an earlier check succeeded.
+    nonce = toString builtins.currentTime;
     system = "aarch64-linux";
     builder = "${arm.bash}/bin/bash";
     args = [ "-c" "${arm.coreutils}/bin/uname -m > $out" ];
