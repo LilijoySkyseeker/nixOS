@@ -80,11 +80,24 @@ fix_gh() {
   as_agent gh auth login --hostname github.com --git-protocol https --web
 }
 
+# a claude.ai sign-in ends on a fixed date that refreshing doesn't move;
+# flag it two weeks ahead so the daily and weekly jobs don't stop
+claude_expiring() {
+  local ends
+  ends=$(as_agent claude auth status 2>/dev/null | jq -r '.loginExpiresAt // empty') || return 1
+  [ -n "$ends" ] && [ "$(date -d "$ends" +%s)" -lt "$(date -d '+14 days' +%s)" ]
+}
 chk_claude() {
   [ -s "$agent_home/.claude/.credentials.json" ] &&
-    jq -e '.projects["/home/agent/work"].hasTrustDialogAccepted == true' "$state" >/dev/null 2>&1
+    jq -e '.projects["/home/agent/work"].hasTrustDialogAccepted == true' "$state" >/dev/null 2>&1 &&
+    ! claude_expiring
 }
 fix_claude() {
+  if claude_expiring; then
+    note "the sign-in ends within two weeks: log in again with your claude.ai account"
+    as_agent claude auth login || true
+    return
+  fi
   note "accept the trust dialog, log in with your claude.ai account if asked, then type /exit"
   as_agent env -C "$agent_home/work" ENABLE_CLAUDEAI_MCP_SERVERS=false claude || true
 }
