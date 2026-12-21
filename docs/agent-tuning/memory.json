@@ -181,7 +181,7 @@
           "predicted": "For the first ten observed helper calls following this guidance after activation, zero use the retired qwen3.8-27b ID and zero send Qwen-specific enable_thinking to Glimmer. Report actual counts if fewer occur, without treating missing observations as success. Fewer than 500 owner messages remains insufficient for babysitting-rate improvement.",
           "observed": null,
           "by_family": null,
-          "status": "proposed"
+          "status": "live"
         }
       ],
       "baseline": null
