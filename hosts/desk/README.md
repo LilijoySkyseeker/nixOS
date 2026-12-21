@@ -22,9 +22,9 @@ ls result/sd-image/
 Run `caligula burn result/sd-image/*.img.zst` on torrent. Verify the spare SD card by model and capacity before confirming the write. It will erase the card. Mount the second, ext4 partition at /mnt/desk. On torrent, create a private directory on the card and set a local console password hash.
 
 ```sh
-sudo install -d -m 700 /mnt/desk/var/lib/desk
-sudo sh -c 'umask 077 && openssl passwd -6 > /mnt/desk/var/lib/desk/root.hash'
-sudoedit /mnt/desk/var/lib/desk/settings.json
+run0 install -d -m 700 /mnt/desk/var/lib/desk
+run0 sh -c 'umask 077 && openssl passwd -6 > /mnt/desk/var/lib/desk/root.hash'
+run0 nano /mnt/desk/var/lib/desk/settings.json
 ```
 
 Use this shape with the desired coordinates, BART platform stop ID, westbound Muni stop code, route and destination, [511 API token](https://511.org/open-data/token) and [Google secret iCal URL](https://support.google.com/calendar/answer/37648). Omit unavailable feeds. Keep the card physically secure, as it holds these credentials in plaintext. Never put them in the repository or the image.
