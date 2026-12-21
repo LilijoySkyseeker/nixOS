@@ -19,7 +19,7 @@ nix build .#nixosConfigurations.desk.config.system.build.sdImage
 ls result/sd-image/
 ```
 
-Flash the resulting compressed image to a spare SD card with Raspberry Pi Imager (Use custom, skip OS customization). Verify the target before writing. Mount the second, ext4 partition at /mnt/desk. On torrent, create a private directory on the card and set a local console password hash.
+Run `caligula burn result/sd-image/*.img.zst` on torrent. Verify the spare SD card by model and capacity before confirming the write. It will erase the card. Mount the second, ext4 partition at /mnt/desk. On torrent, create a private directory on the card and set a local console password hash.
 
 ```sh
 sudo install -d -m 700 /mnt/desk/var/lib/desk
