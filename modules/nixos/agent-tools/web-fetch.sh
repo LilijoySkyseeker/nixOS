@@ -70,7 +70,8 @@ page_for_file() {
   *.pdf | *.epub | *.jpg | *.jpeg | *.png | *.gif | *.webp | *.zip | *.mp3 | *.mp4) ;;
   *) return 1 ;;
   esac
-  [[ $(head -c 512 "$body" | LC_ALL=C tr -d ' \t\r\n' | head -c 1 | od -An -tx1) == *3c* ]]
+  # skip a UTF-8 byte-order mark and any run of blanks before the first byte
+  [[ $(head -c 65536 "$body" | LC_ALL=C sed '1s/^\xef\xbb\xbf//' | LC_ALL=C tr -d ' \t\r\n' | head -c 1 | od -An -tx1) == *3c* ]]
 }
 tier=curl
 if blocked "$code" || page_for_file; then

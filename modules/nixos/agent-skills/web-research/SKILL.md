@@ -25,8 +25,10 @@ one page at a time across all agents: expect to queue behind another.
   page; when that matters, use curl-impersonate yourself and keep the body.
 - The WebFetch tool (and the `web-fetch` subagent built on it) is refused
   by many sites with a 403 or 429 (DigiKey, buydisplay, leginfo, apiiro,
-  ppic, extremetech, web.archive.org) and stops at 10 MB; the `web-fetch` command read every one of
-  those. On a refusal, try the command before giving up on the page.
+  ppic, extremetech) and stops at 10 MB; the `web-fetch` command read every one of
+  those. It also refuses web.archive.org snapshots, which plain `curl`
+  (then decompressing the body) read. On a refusal, try the command, or
+  curl, before giving up on the page.
 - Plain `curl` works on many docs sites (code.claude.com's `.md` URLs) where
   the browser tier is slower.
 
