@@ -27,6 +27,9 @@
 
   networking.hostName = "torrent";
 
+  # Run 64-bit ARM builders locally, including inside the Nix sandbox.
+  boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
+
   boot.supportedFilesystems = [ "zfs" ];
   services.zfs = {
     autoScrub.enable = true;
