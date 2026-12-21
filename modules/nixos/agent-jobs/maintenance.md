@@ -11,7 +11,10 @@ half-done as the fleet moves on.
    `paseo schedule ls`, then `paseo schedule inspect <id> --json`
    (`.runs`). A run that failed, or didn't run when it should have, goes
    under "Needs the owner". So does an unarchived job run older than a
-   week whose question nobody answered.
+   week whose question nobody answered, and the agents' Claude sign-in if
+   it ends within two weeks (`claude auth status`, `.loginExpiresAt`):
+   once it lapses every Claude job stops, and only the owner can sign in
+   again (`run0 agent-setup` on torrent).
 2. **Gather.** Work from a fresh `origin/master` of `~/work/repos/nixOS`
    (clone `LilijoySkyseeker/nixOS` there if it is missing) and look at:
    - `~/work/ENVIRONMENT.md`, the agents' friction log. First delete every
