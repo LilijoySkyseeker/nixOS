@@ -80,24 +80,31 @@ fix_gh() {
   as_agent gh auth login --hostname github.com --git-protocol https --web
 }
 
-# a claude.ai sign-in ends on a fixed date that refreshing doesn't move;
-# flag it two weeks ahead so the daily and weekly jobs don't stop
-claude_expiring() {
-  local ends
-  ends=$(as_agent claude auth status 2>/dev/null | jq -r '.loginExpiresAt // empty') || return 1
-  [ -n "$ends" ] && [ "$(date -d "$ends" +%s)" -lt "$(date -d '+14 days' +%s)" ]
+# a claude.ai sign-in ends on a fixed date that refreshing doesn't move
+# (the CLI's own warning gives a window ending up to three days before the
+# reported date); flag it three weeks ahead so the jobs don't stop
+claude_signed_in() {
+  local status ends
+  status=$(as_agent claude auth status 2>/dev/null) || return 1
+  jq -e '.loggedIn == true' <<<"$status" >/dev/null || return 1
+  ends=$(jq -r '.loginExpiresAt // empty' <<<"$status")
+  # no end date (a setup-token login): nothing to warn about
+  [ -z "$ends" ] && return 0
+  ends=$(date -d "$ends" +%s 2>/dev/null) || return 1
+  [ "$ends" -ge "$(date -d '+21 days' +%s)" ]
+}
+claude_trusted() {
+  jq -e '.projects["/home/agent/work"].hasTrustDialogAccepted == true' "$state" >/dev/null 2>&1
 }
 chk_claude() {
-  [ -s "$agent_home/.claude/.credentials.json" ] &&
-    jq -e '.projects["/home/agent/work"].hasTrustDialogAccepted == true' "$state" >/dev/null 2>&1 &&
-    ! claude_expiring
+  [ -s "$agent_home/.claude/.credentials.json" ] && claude_signed_in && claude_trusted
 }
 fix_claude() {
-  if claude_expiring; then
-    note "the sign-in ends within two weeks: log in again with your claude.ai account"
+  if ! claude_signed_in; then
+    note "signed out, or the sign-in ends within three weeks: log in with your claude.ai account"
     as_agent claude auth login || true
-    return
   fi
+  claude_trusted && return
   note "accept the trust dialog, log in with your claude.ai account if asked, then type /exit"
   as_agent env -C "$agent_home/work" ENABLE_CLAUDEAI_MCP_SERVERS=false claude || true
 }

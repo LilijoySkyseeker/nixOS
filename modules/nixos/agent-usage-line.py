@@ -110,7 +110,9 @@ def fetch_codex():
                             # name a window by its length, not its slot: on some
                             # plans the only (primary) window is the week
                             mins = w.get("windowDurationMins")
-                            name = ("week" if mins == 10080 else f"{mins // 60}h" if mins
+                            name = ("week" if mins == 10080
+                                    else f"{mins // 60}h" if mins and mins % 60 == 0
+                                    else f"{mins}m" if mins
                                     else "5h" if key == "primary" else "week")
                             windows.append((name, w["usedPercent"], w["resetsAt"]))
                     return windows or None
