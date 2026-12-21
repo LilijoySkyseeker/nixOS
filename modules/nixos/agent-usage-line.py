@@ -104,9 +104,14 @@ def fetch_codex():
                 if isinstance(d, dict) and d.get("id") == 2:
                     rl = (d.get("result") or {}).get("rateLimits") or {}
                     windows = []
-                    for key, name in (("primary", "5h"), ("secondary", "week")):
+                    for key in ("primary", "secondary"):
                         w = rl.get(key)
                         if w and w.get("usedPercent") is not None and w.get("resetsAt"):
+                            # name a window by its length, not its slot: on some
+                            # plans the only (primary) window is the week
+                            mins = w.get("windowDurationMins")
+                            name = ("week" if mins == 10080 else f"{mins // 60}h" if mins
+                                    else "5h" if key == "primary" else "week")
                             windows.append((name, w["usedPercent"], w["resetsAt"]))
                     return windows or None
             left = deadline - time.time()
