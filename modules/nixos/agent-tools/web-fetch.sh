@@ -57,8 +57,24 @@ fetch() {
 read -r code type < <(fetch curl -A "$ua" \
   -H 'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' \
   -H 'Accept-Language: en-US,en;q=0.9')
+# -o of a file (by the URL's extension) that came back as markup: a wall,
+# such as an untitled JavaScript challenge, not the file. None of these
+# formats starts with "<", so the body's first non-blank byte decides.
+page_for_file() {
+  [ "$mode" = file ] || return 1
+  local path=${url#*://}
+  path=${path%%[?#]*}
+  [[ $path == */* ]] || return 1
+  path=${path#*/}
+  case ${path,,} in
+  *.pdf | *.epub | *.jpg | *.jpeg | *.png | *.gif | *.webp | *.zip | *.mp3 | *.mp4) ;;
+  *) return 1 ;;
+  esac
+  # skip a UTF-8 byte-order mark and any run of blanks before the first byte
+  [[ $(head -c 65536 "$body" | LC_ALL=C sed '1s/^\xef\xbb\xbf//' | LC_ALL=C tr -d ' \t\r\n' | head -c 1 | od -An -tx1) == *3c* ]]
+}
 tier=curl
-if blocked "$code"; then
+if blocked "$code" || page_for_file; then
   read -r code type < <(fetch curl_chrome150)
   tier=curl-impersonate
 fi
@@ -74,7 +90,7 @@ shell_only() {
   ! grep -qiE '<title>[^<]+' "$body" && return 0
   [ "$(extract-text "$url" < "$body" | wc -c)" -lt 300 ]
 }
-if blocked "$code" || shell_only; then
+if blocked "$code" || shell_only || page_for_file; then
   # feeds stay on the curl tiers: Chromium shows XML as a page of its own
   case $mode in feed)
     echo "web-fetch: blocked ($code) at $tier" >&2
@@ -93,7 +109,7 @@ if blocked "$code" || shell_only; then
   type=text/html
   tier=browser
 fi
-if blocked "$code"; then
+if blocked "$code" || page_for_file; then
   echo "web-fetch: blocked or failed after every tier (last: $tier, $code)" >&2
   exit 1
 fi

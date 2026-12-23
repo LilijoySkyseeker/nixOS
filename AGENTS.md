@@ -41,7 +41,8 @@ it once per clone (`direnv allow`, then `direnv exec . true`).
   who made it, what was tried. `git blame` finds it there. Code comments
   say what the code does, tersely.
 - **The PR description** carries the goal, the user's decisions, how far
-  the change was verified ("Verified to rung N", see `verify-a-change`),
+  the change was verified ("Verified to rung N", see `.agents/skills/verify-a-change/SKILL.md`
+  in this repo),
   and anything knowingly left open.
 - Update docs in the same commit as the change they describe.
 

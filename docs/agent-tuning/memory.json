@@ -1,5 +1,5 @@
 {
-  "measure": "owner messages per 100 owner messages, from sessions the owner started in Paseo; a floor (labellers see one agent reply back). Each attempt is observed over the 4 weeks after it merges; under 500 owner messages in that window is insufficient evidence, not success.",
+  "measure": "babysitting messages per 100 owner messages, from sessions the owner started in Paseo; a floor (labellers see one agent reply back). Each attempt is observed over the 4 weeks after it merges; under 500 owner messages in that window is insufficient evidence, not success.",
   "baseline": {
     "window": "2026-10-18/2026-11-17",
     "owner_messages": 1898,
@@ -13,7 +13,7 @@
     },
     "evidence": "~/work/projects/agent-tuning/baseline-2026-11.md"
   },
-  "next_id": 7,
+  "next_id": 8,
   "aliases": {},
   "problems": [
     {
@@ -32,7 +32,7 @@
           "predicted": "owner prompts to log an environment failure: 0.42 per 100 owner messages to under 0.1",
           "observed": null,
           "by_family": null,
-          "status": "proposed"
+          "status": "live"
         }
       ],
       "baseline": {
@@ -56,7 +56,7 @@
           "predicted": "bare proceed/yes replies to a needless check-in: 0.79 per 100 owner messages to under 0.2",
           "observed": null,
           "by_family": null,
-          "status": "proposed"
+          "status": "live"
         }
       ],
       "baseline": {
@@ -81,7 +81,7 @@
           "predicted": "owner pushback on unwanted goal-setting: 0.21 per 100 owner messages to under 0.05",
           "observed": null,
           "by_family": null,
-          "status": "proposed"
+          "status": "live"
         }
       ],
       "baseline": {
@@ -103,6 +103,20 @@
           "what": "the PR body names the reviewer and its findings; without that line the PR isn't ready",
           "why": "the review left no trace, so a skipped one was only found by the owner asking",
           "predicted": "owner asks whether a required cold read was done: 0.16 per 100 owner messages to 0",
+          "observed": null,
+          "by_family": null,
+          "status": "live"
+        },
+        {
+          "date": "2026-12-07",
+          "commit": "other-agents: Claude cold reads on Opus 5.5, Fable needs credits",
+          "files": [
+            "modules/nixos/agent-skills/other-agents/SKILL.md",
+            "modules/nixos/agent-user-AGENTS.md"
+          ],
+          "what": "the Claude cold-read command pins claude-opus-5-5, the strongest Claude model the plan includes, instead of claude-fable-5-2, and the global rule says 'that the owner's plans include'; in a follow-up commit (other-agents: end the cold-read flags with --), a `--` before the brief, which `--tools` otherwise swallows",
+          "why": "Fable 5.2 fails at once with 'requires usage credits' (seen 2026-12-07 by Codex, rechecked the same day), so a Claude cold read of Codex's work would fall back to Codex's own family, as it did that day; and the command as written never ran a review: claude printed 'Input must be provided' and exited 0",
+          "predicted": "owner asks whether a required cold read was done stays at 0 per 100 owner messages; and Codex PRs that need a cold read name a Claude reviewer in at least 4 of 5, untested if fewer than 3 such PRs in the window",
           "observed": null,
           "by_family": null,
           "status": "proposed"
@@ -129,7 +143,7 @@
           "predicted": "when the skill runs, the owner doesn't ask again for a re-pitch of the same work within their next 2 messages in that session, in at least 4 of 5 uses; untested if it runs fewer than 3 times in the window",
           "observed": null,
           "by_family": null,
-          "status": "proposed"
+          "status": "live"
         }
       ],
       "baseline": {
@@ -153,7 +167,7 @@
           "predicted": "In the first ten observed ordinary helper calls that use this skill, every call selects qwen4-35b-a3b and requests at most 8192 response tokens including reasoning; any other default model or larger requested budget is a failed routing prediction. Explicit fallback requests are excluded. Report the actual count and individual outcomes if fewer than ten applicable calls occur, without treating missing observations as success. Separately, expect zero owner corrections for stale model/context guidance in the four weeks after merge; fewer than 500 owner messages remains insufficient evidence of a babysitting-rate improvement.",
           "observed": null,
           "by_family": null,
-          "status": "proposed"
+          "status": "live"
         },
         {
           "date": "2026-12-19",
@@ -165,6 +179,27 @@
           "what": "Remove the retired local model identity and fallback guidance; document the two optional available IDs and native Glimmer effort limits without changing the stock Qwen4 default.",
           "why": "The owner retired Qwen3.8 and added Glimmer; old instructions would send helpers or resumed sessions to a removed route or apply Qwen-only thinking kwargs to Glimmer.",
           "predicted": "For the first ten observed helper calls following this guidance after activation, zero use the retired qwen3.8-27b ID and zero send Qwen-specific enable_thinking to Glimmer. Report actual counts if fewer occur, without treating missing observations as success. Fewer than 500 owner messages remains insufficient for babysitting-rate improvement.",
+          "observed": null,
+          "by_family": null,
+          "status": "live"
+        }
+      ],
+      "baseline": null
+    },
+    {
+      "id": "P7",
+      "name": "agents rediscover web walls another agent already worked around",
+      "opened": "2026-12-14",
+      "attempts": [
+        {
+          "date": "2026-12-14",
+          "commit": "web-research: four walls from the week's friction log",
+          "files": [
+            "modules/nixos/agent-skills/web-research/SKILL.md"
+          ],
+          "what": "Name extremetech and web.archive.org among the sites WebFetch refuses; fetch Wayback snapshots with curl --compressed; say Arctic Shift's comment text search can time out on a busy subreddit; add california.public.law as the route when leginfo serves Cloudflare's challenge.",
+          "why": "Between 2026-12-09 and 2026-12-13 four agents each logged one of these walls in ENVIRONMENT.md and found the workaround themselves; the skill named none of them.",
+          "predicted": "In the four weeks after merge, none of these four walls is logged again in ENVIRONMENT.md by an agent that read the skill. Owner babysitting is unaffected: these cost agent time, not owner messages.",
           "observed": null,
           "by_family": null,
           "status": "proposed"

@@ -7,7 +7,10 @@ _: {
       # each was a "command not found" or `nix shell` in agent transcripts;
       # add one when it keeps showing up there, not in case
       environment.systemPackages = with pkgs-unstable; [
-        python3
+        (python3.withPackages (ps: [
+          ps.pyyaml
+          ps.numpy
+        ])) # quick_validate.py; numpy for ad hoc data and media work
         poppler-utils # pdftotext, pdfinfo
         file
         unzip
