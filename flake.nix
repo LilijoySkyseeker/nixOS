@@ -3,7 +3,7 @@
 
   # use `nix flake metadata` to see duplicated sources
   inputs = {
-    nixpkgs-stable.url = "nixpkgs/nixos-26.05";
+    nixpkgs-stable.url = "nixpkgs/nixos-26.11";
 
     nixpkgs-unstable.url = "nixpkgs/nixos-unstable";
 
@@ -11,7 +11,7 @@
     home-manager.inputs.nixpkgs.follows = "nixpkgs-unstable";
 
     # matches nixpkgs-stable's release; used only by hosts pinned to nixpkgs-stable
-    home-manager-stable.url = "github:nix-community/home-manager/release-26.05";
+    home-manager-stable.url = "github:nix-community/home-manager/release-26.11";
     home-manager-stable.inputs.nixpkgs.follows = "nixpkgs-stable";
 
     # homelab's own release pin, held on 26.05 when nixpkgs-stable moves on, so
