@@ -194,6 +194,35 @@ subtree.
 Retention there is `--keep-daily 2`, meaning two weekly runs — roughly two
 weeks of offsite history, not two days.
 
+### Checking the weekly Restic canaries
+
+On homelab as root, check alert evidence **before** retrying. The next
+healthy check clears the marker's alert stamp.
+
+```sh
+systemctl list-timers --all health-check.timer
+stat /var/lib/health-alerts/marker-stale-restic-last-success-
+journalctl -u health-check.service --since '22 days ago' -g 'restic-last-success|could not post|Failed with result'
+```
+
+Every 15 minutes, a missing marker qualifies immediately for a Discord
+alert. An existing marker qualifies at 312 hours. The stamp (including
+the trailing dash) records when curl last reported success and suppresses
+repeats for six hours. Compare its time with the Discord channel history
+for `[homelab] Marker file missing`. Failed units share a separate cooldown.
+
+To retry just the two canaries against the latest snapshot, leave the
+weekly backup unit alone and run this when the backup is idle.
+
+```sh
+unit=backup-restore-test-restic.service
+systemctl start "$unit" && stat /var/lib/backup-restore-test/restic-last-success
+journalctl -u "$unit" -I --no-pager
+```
+
+Expect a successful start, a fresh marker and checks for both
+`zroot/local/state` and `zdata/storage/storage` in this invocation.
+
 ## After any restore
 
 - Check `myHealthAlerts` stops reporting staleness on the affected dataset
