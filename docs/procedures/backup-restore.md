@@ -194,6 +194,47 @@ subtree.
 Retention there is `--keep-daily 2`, meaning two weekly runs — roughly two
 weeks of offsite history, not two days.
 
+### Checking the weekly Restic canaries
+
+On homelab as root, capture the failure and alert stamps **before**
+retrying. A successful retry clears the failed state and the next
+healthy check removes the corresponding stamps.
+
+```sh
+unit=backup-restore-test-restic.service
+systemctl list-timers --all health-check.timer
+systemctl show "$unit" health-check.service -p Result -p ExecMainExitTimestamp
+journalctl -u "$unit" -I --no-pager
+stat /var/lib/health-alerts/{marker-stale-restic-last-success-,failed-units}
+journalctl -u health-check.service --since '22 days ago' -g 'restic-last-success|could not post|Failed with result'
+```
+
+The next 15-minute check alerts on a missing marker. An existing marker
+qualifies at 312 hours. The marker stamp (including the trailing dash)
+records curl success for either condition and suppresses repeats for six
+hours. Failed units share a separate cooldown. Successful posts are silent
+in the journal. Search Discord for `restic-last-success` and
+`backup-restore-test-restic.service` around the stamp times.
+
+Before retrying, confirm the backup is inactive and the deployed script
+uses the absolute wrapper path. A prune can lock the repository.
+
+```sh
+systemctl show restic-backups-backblazeWeekly.service -p ActiveState
+script=$(systemctl cat "$unit" | awk -F '[= ]' '/^ExecStart=/{print $2}')
+grep -F /run/current-system/sw/bin/restic-backblazeWeekly "$script"
+```
+
+Run only the canary test against the latest snapshot.
+
+```sh
+systemctl start "$unit" && stat /var/lib/backup-restore-test/restic-last-success
+journalctl -u "$unit" -I --no-pager
+```
+
+Expect a successful start, a fresh marker and checks for both
+`zroot/local/state` and `zdata/storage/storage` in this invocation.
+
 ## After any restore
 
 - Check `myHealthAlerts` stops reporting staleness on the affected dataset
