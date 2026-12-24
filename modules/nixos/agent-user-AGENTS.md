@@ -81,10 +81,10 @@ the `other-agents` skill.
 - Before opening a PR or merging yourself, for complicated or sensitive work (instructions,
   hooks, agent-user, deploys, migrations, deletions, or security:
   firewall, ports, secrets, auth, adding or exposing a service), get one
-  cold read by the strongest model of another family, at high effort:
-  Codex reviews Claude's work, Claude reviews Codex's, and either reviews
-  the local model's. If that model is out of usage or unavailable, use
-  your own family's strongest; never the local model. Fix what holds up,
+  cold read at high effort. Codex reviews Claude's work, Claude reviews
+  Codex's, and either reviews the local model's. Follow the model order
+  in `other-agents`. Switch families only when both choices in the first
+  family are unavailable. Never use the local model. Fix what holds up,
   then open the PR or merge. The PR body names the reviewer (model and
   effort) and what it found; without that line the PR isn't ready. How:
   the `other-agents` skill. Simple work skips it.
