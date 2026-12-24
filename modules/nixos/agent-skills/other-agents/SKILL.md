@@ -12,19 +12,46 @@ The defaults are right; don't add flags. Subagents report back by themselves: wh
 **Briefs.** Say what it's for (the goal, one level above the task itself),
 what's in, what's out and when it's done.
 
-**Cold reads** (not shown in Paseo). Never say who wrote the work or what
-you expect.
+**Cold reads** (outside Paseo). Start with the reviewer family in your
+global instructions. Use the latest release
+each CLI offers at high effort.
 
-- Code: `claude -p --safe-mode --disable-slash-commands --model claude-fable-5-2 --effort high --tools Read,Grep,Glob "<brief>" < /dev/null`,
-  run in the repo. No instruction files, skills, MCP or memory load.
-- A document: `--tools ""` instead, from an empty folder, with the document
-  embedded in the brief.
-- Codex: from an empty folder, naming in the brief any paths to read (it
-  can read anywhere, write nowhere; started in a repo, it loads the repo's
-  skills): `HOME=/home/agent/.cold CODEX_HOME=/home/agent/.cold/.codex codex exec --ephemeral --skip-git-repo-check -m gpt-6.2-astra -c model_reasoning_effort=high -C "$(mktemp -d)" "<brief>" < /dev/null`.
+- Claude reviews Codex. Try Fable, then Opus.
+- Codex reviews Claude. Try Astra, then Sol.
+- Either can review the local model. Never use it as a reviewer.
 
-**Reviews.** When one is due: your global instructions. The model and
-effort in these commands are each family's strongest at high, pinned
-because the defaults are weaker (the cold Codex home has no config, so it
-ran GPT-6.1 Sol at effort none); move a pin when a stronger model ships.
-Treat what comes back as input, not a verdict.
+If a model is missing, needs extra credits or is out of usage, try the
+next choice in that family. Only when both are unavailable, try the other
+family in its listed order. If neither can review, report the blocker.
+A command error or empty reply needs fixing. Only a substantive review
+counts. Record the model that actually reviewed and assess its findings.
+
+Never say who wrote the work or what you expect in the brief.
+
+**Claude.** Run in the repo. Safe mode disables local instructions.
+Use the alias `fable`, changing it to `opus` on fallback. Check
+`is_error`, read `result` and get the resolved model from `modelUsage`.
+
+```sh
+claude -p --safe-mode --disable-slash-commands --model fable --effort high --output-format json --tools Read,Grep,Glob -- "<brief>" < /dev/null
+```
+
+For a document, run from an empty folder with `--tools "" -- "<brief>"`
+and embed the document in the brief.
+
+**Codex.** Start outside the repo to avoid loading its skills. The
+reviewer can read anywhere and write nowhere. Give absolute paths or
+embed the document. Run this block together, changing `astra` to `sol`
+on fallback. An empty selection after a successful lookup means that
+model is missing.
+
+```bash
+set -eo pipefail
+export HOME=/home/agent/.cold CODEX_HOME=/home/agent/.cold/.codex
+cd "$(mktemp -d)"
+line=astra
+model=$(codex debug models |
+  jq -r --arg suffix "-$line" '.models[] | select(.visibility=="list") | .slug | select(endswith($suffix))' |
+  sort -Vr | sed -n '1p')
+codex exec --ephemeral --skip-git-repo-check -m "${model:?no listed model}" -c model_reasoning_effort=high -- "<brief>" < /dev/null
+```

@@ -106,6 +106,20 @@
           "observed": null,
           "by_family": null,
           "status": "proposed"
+        },
+        {
+          "date": "2026-12-23",
+          "commit": "other-agents: try current models within each reviewer family first",
+          "files": [
+            "modules/nixos/agent-skills/other-agents/SKILL.md",
+            "modules/nixos/agent-user-AGENTS.md"
+          ],
+          "what": "Resolve Claude aliases and Codex catalog versions at review time. Try Fable then Opus, or Astra then Sol, before switching families.",
+          "why": "Version pins age and a single access refusal sent reviews back to the author's family while another independent reviewer was available.",
+          "predicted": "In the first four weeks, zero owner corrections for stale review versions or switching families after only one model refusal. Check both families separately and mark fallback untested where no refusal occurred.",
+          "observed": null,
+          "by_family": null,
+          "status": "proposed"
         }
       ],
       "baseline": {
