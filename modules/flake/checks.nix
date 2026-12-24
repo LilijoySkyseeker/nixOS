@@ -55,6 +55,12 @@
         agentUserModule = config.flake.modules.nixos."agent-user";
       };
 
+      radio-planner = import ../../tests/radio-planner.nix {
+        pkgs = config.flake.pkgsUnstable;
+        agentUserModule = config.flake.modules.nixos."agent-user";
+        radioPlannerModule = config.flake.modules.nixos."radio-planner";
+      };
+
       local-ai-model-fetch = config.flake.pkgsUnstable.runCommand "local-ai-model-fetch" { } ''
         ${config.flake.pkgsUnstable.python3}/bin/python3 -I ${../../tests/model-fetch.py} ${../../files/fetch-qwen4.py}
         touch $out

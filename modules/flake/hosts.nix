@@ -45,6 +45,7 @@ in
         nixosModules."pull-deploy"
         nixosModules."nfs-homelab-mounts"
         nixosModules."agent-user"
+        nixosModules."radio-planner"
         {
           home-manager.users.lilijoy =
             { config, ... }:
