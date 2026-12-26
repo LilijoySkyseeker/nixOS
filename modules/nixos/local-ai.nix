@@ -36,6 +36,9 @@ _: {
             ./paseo/default-permissions.patch
             # TODO: drop when https://github.com/getpaseo/paseo/issues/3248 is fixed
             ./paseo/cli-notify.patch
+            # 0.22.4's fix from getpaseo/paseo#14450: no diff or show runs a repository's textconv command
+            # TODO: drop when this override no longer pins 0.21.5
+            ./paseo/no-textconv.patch
           ];
         }
       );

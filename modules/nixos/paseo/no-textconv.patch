@@ -1,0 +1,9 @@
+diff --git a/packages/server/src/utils/checkout-git.ts b/packages/server/src/utils/checkout-git.ts
+--- a/packages/server/src/utils/checkout-git.ts
++++ b/packages/server/src/utils/checkout-git.ts
+@@ -655,4 +655,5 @@
+ export const GIT_PATCH_FORMAT_ARGS = [
+   "--no-ext-diff",
++  "--no-textconv",
+   "--no-color",
+   "--src-prefix=a/",
