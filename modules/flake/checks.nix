@@ -87,8 +87,9 @@
         deployRevisionScript = config.flake.deployRevisionScript;
       };
 
+      # the website runs on homelab, so test it on homelab's nixpkgs
       website = import ../../tests/website.nix {
-        pkgs = config.flake.pkgsStable;
+        pkgs = config.flake.pkgsHomelab;
         websiteModule = config.flake.modules.nixos.website;
       };
     };

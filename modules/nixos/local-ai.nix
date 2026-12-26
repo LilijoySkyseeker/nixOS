@@ -16,36 +16,32 @@ _: {
       ...
     }:
     let
-      # the daemon JSON.parses a client's hello before its password check
-      # TODO: drop when nixos-unstable's nodejs_26 is 26.15.1 or later (CVE-2026-143945, https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability, NixOS/nixpkgs#603772)
-      nodejs-paseo =
-        let
-          version = "26.15.1";
-          slim = pkgs.nodejs-slim_26.overrideAttrs (old: {
-            inherit version;
-            src = pkgs.fetchurl {
-              url = "https://nodejs.org/dist/v${version}/node-v${version}.tar.xz";
-              sha256 = "d8c56403ffefb6540335541eb03261a3bb107ada6f4f5798b39890f35556e1f7";
-            };
-            # 26.15.1 carries this histogram commit itself
-            patches = builtins.filter (
-              p: !(lib.hasInfix "9f57d91e42c7400cf0a5d22ea2aface1e9077531" (p.name or ""))
-            ) old.patches;
-            doCheck = false;
-          });
-        in
-        if lib.versionAtLeast pkgs.nodejs-slim_26.version version then
-          pkgs.nodejs_26
-        else
-          pkgs.callPackage "${pkgs.path}/pkgs/development/web/nodejs/symlink.nix" { nodejs-slim = slim; };
       # TODO: drop when Paseo supports provider default modes: https://github.com/getpaseo/paseo/blob/main/docs/custom-providers.md
-      paseo = (pkgs.paseo.override { nodejs_26 = nodejs-paseo; }).overrideAttrs (old: {
-        patches = (old.patches or [ ]) ++ [
-          ./paseo/default-permissions.patch
-          # TODO: drop when https://github.com/getpaseo/paseo/issues/3248 is fixed
-          ./paseo/cli-notify.patch
-        ];
-      });
+      paseo = pkgs.paseo.overrideAttrs (
+        finalAttrs: old: {
+          # 0.22 reworked the run-notification path cli-notify.patch changes; stay on master's 0.21.5
+          # TODO: drop when cli-notify.patch is rebased onto nixos-unstable's Paseo, or https://github.com/getpaseo/paseo/issues/3248 is fixed
+          version = "0.21.5";
+          src = old.src.override {
+            tag = "v0.21.5";
+            hash = "sha256-O6hag4+NOuojLfLJRrsfEHB1w5drHLS7buCqeFNIKS0=";
+          };
+          npmDeps = pkgs.fetchNpmDeps {
+            inherit (finalAttrs) src;
+            name = "paseo-0.21.5-npm-deps";
+            hash = "sha256-snh+Jb/hkyJs1s4T/QYcYvR8HoQQl9UGq/97jbAzpNQ=";
+            fetcherVersion = 2;
+          };
+          patches = (old.patches or [ ]) ++ [
+            ./paseo/default-permissions.patch
+            # TODO: drop when https://github.com/getpaseo/paseo/issues/3248 is fixed
+            ./paseo/cli-notify.patch
+            # 0.22.4's fix from getpaseo/paseo#14450: no diff or show runs a repository's textconv command
+            # TODO: drop when this override no longer pins 0.21.5
+            ./paseo/no-textconv.patch
+          ];
+        }
+      );
       models = "/srv/models";
       glimmerServer = lib.getExe' (pkgs.callPackage ../../files/llama-glimmer.nix { }) "llama-server";
       qwen4Server = lib.getExe' (pkgs.callPackage ../../files/llama-qwen4.nix { }) "llama-server";

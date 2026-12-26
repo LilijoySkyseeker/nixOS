@@ -128,6 +128,36 @@ in
 
       hardware.enableAllFirmware = true;
 
+      # gnustep-base 1.29.0 fails to configure with Clang 23 (nixos-unstable); it is in the
+      # firmware closure via unar -> facetimehd-calibration. The upstream nixpkgs fix's patches.
+      # TODO: drop when NixOS/nixpkgs#607236 is in nixos-unstable
+      nixpkgs.overlays = [
+        (_: prev: {
+          gnustep-base =
+            if
+              prev.gnustep-base.version == "1.29.0"
+              && lib.versionAtLeast prev.gnustep-base.stdenv.cc.version "23"
+              && !lib.any (p: lib.hasInfix "bace6f54" (p.name or "")) prev.gnustep-base.patches
+            then
+              prev.gnustep-base.overrideAttrs (old: {
+                patches = old.patches ++ [
+                  # https://github.com/gnustep/libs-base/issues/589
+                  (prev.fetchpatch {
+                    url = "https://github.com/gnustep/libs-base/commit/bace6f54fd5fb882cb3adc79c87cc82d5c6d9c70.patch";
+                    hash = "sha256-+dYOpMulyB2A4O2yILrE0EhrerEmhmN1jY4xwgdxcYo=";
+                  })
+                  # https://github.com/gnustep/libs-base/issues/809
+                  (prev.fetchpatch {
+                    url = "https://github.com/gnustep/libs-base/commit/4a61eee44f537e5f83f68d447c29a6e5b6e40fdc.patch";
+                    hash = "sha256-f3v4JxHnUnIoyfecXx4B051OKyWXLLpHrUZbP9N4WYI=";
+                  })
+                ];
+              })
+            else
+              prev.gnustep-base;
+        })
+      ];
+
       home-manager = {
         extraSpecialArgs = {
           inherit
