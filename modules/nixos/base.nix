@@ -135,7 +135,8 @@ in
         (_: prev: {
           gnustep-base =
             if
-              lib.versionAtLeast prev.gnustep-base.stdenv.cc.version "23"
+              prev.gnustep-base.version == "1.29.0"
+              && lib.versionAtLeast prev.gnustep-base.stdenv.cc.version "23"
               && !lib.any (p: lib.hasInfix "bace6f54" (p.name or "")) prev.gnustep-base.patches
             then
               prev.gnustep-base.overrideAttrs (old: {
