@@ -113,7 +113,15 @@ let
   # generation 2: the same system on a newer kernel, as after an update
   newKernelSystem = pkgs.nixos [
     targetModule
-    { boot.kernelPackages = pkgs.linuxPackages_latest; }
+    {
+      # linuxPackages_latest can run ahead of ZFS (7.4 with ZFS 2.4.5)
+      # TODO: drop when ZFS supports nixos-unstable's linuxPackages_latest, and use it again
+      boot.kernelPackages =
+        if pkgs.linuxPackages_latest.${pkgs.zfs.kernelModuleAttribute}.meta.broken then
+          pkgs.linuxPackages_7_3
+        else
+          pkgs.linuxPackages_latest;
+    }
   ];
 
   # generation 1, carrying generation 2 so the target's own nix can --set it
