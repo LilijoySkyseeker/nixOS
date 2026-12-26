@@ -13,7 +13,23 @@
       audiocpp = inputs.audio-cpp.packages.${pkgs.stdenv.hostPlatform.system}.vulkan;
 
       # whisper large-v3-turbo for any language, on vulkan
-      whisperCpp = pkgs.whisper-cpp.override { vulkanSupport = true; };
+      # llama.cpp now builds its own shaderc from sources.json, which the sandbox can't fetch;
+      # hand it nixpkgs' shaderc sources, as NixOS/nixpkgs#605331 does
+      # TODO: drop when NixOS/nixpkgs#605331 (or another fix for NixOS/nixpkgs#607336) is in nixos-unstable
+      shadercSources = pkgs.runCommand "llama-cpp-shaderc-sources" { } ''
+        cp -r --no-preserve=mode ${pkgs.shaderc.src} $out
+        ln -s ${pkgs.glslang.src} $out/third_party/glslang
+        ln -s ${pkgs.spirv-tools.src} $out/third_party/spirv-tools
+        ln -s ${pkgs.spirv-headers.src} $out/third_party/spirv-headers
+      '';
+      llamaCpp = pkgs.llama-cpp.overrideAttrs (old: {
+        nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.python3 ];
+        cmakeFlags = old.cmakeFlags ++ [ "-DGGML_VULKAN_SHADERC_SOURCE_DIR=${shadercSources}" ];
+      });
+      whisperCpp = pkgs.whisper-cpp.override {
+        vulkanSupport = true;
+        llama-cpp = llamaCpp;
+      };
       transcribe = pkgs.writeShellApplication {
         name = "transcribe";
         runtimeInputs = [
