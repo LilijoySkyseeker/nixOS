@@ -20,6 +20,15 @@ in
         ../../hosts/thinkpad/configuration.nix
         nixosModules.agent-project-client
         nixosModules.agent-node
+        nixosModules.tower-thinkpad
+        {
+          home-manager.users.lilijoy =
+            { config, ... }:
+            {
+              home.file."Tower/Projects/fleet-status".source =
+                config.lib.file.mkOutOfStoreSymlink "/tower/Projects/fleet-status";
+            };
+        }
         nixosModules."profile-pc"
         nixosModules."pull-deploy"
         nixosModules."nfs-homelab-mounts"
@@ -89,6 +98,7 @@ in
       modules = [
         ../../hosts/homelab/configuration.nix
         nixosModules.agent-project-server
+        nixosModules.tower-homelab
         nixosModules.agent-node
         nixosModules."profile-server"
         nixosModules."pull-deploy"

@@ -1,5 +1,15 @@
 { config, inputs, ... }:
 let
+  testTower =
+    pkgs:
+    import ../../tests/tower-project.nix {
+      inherit pkgs;
+      inherit (config.flake) vars;
+      modules = config.flake.modules.nixos;
+      prepare =
+        config.flake.nixosConfigurations.homelab.config.services.restic.backups.backblazeWeekly.backupPrepareCommand;
+    };
+
   testAgentProject =
     pkgs:
     import ../../tests/agent-project.nix {
@@ -61,6 +71,9 @@ in
         pkgs = config.flake.pkgsUnstable;
         dockerPublishGuardModule = config.flake.modules.nixos."docker-publish-guard";
       };
+
+      tower-project = testTower config.flake.pkgsUnstable;
+      tower-project-homelab = testTower config.flake.pkgsHomelab;
 
       agent-project = testAgentProject config.flake.pkgsUnstable;
       agent-project-homelab = testAgentProject config.flake.pkgsHomelab;

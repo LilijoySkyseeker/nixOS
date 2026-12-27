@@ -92,11 +92,16 @@
       rcloneConfigFile = config.sops.secrets.homelab_backblaze_rclone_config.path;
       # mount each dataset's latest snapshot under $RUNTIME_DIRECTORY, not
       # /tmp: a pre-planted symlink there would be followed by mkdir -p
-      # datasets: legacy list + every offsite-tier myDatasets root, recursive
+      # Include the legacy list, the pilot and every offsite-tier myDatasets root
       # (`zfs list -r` orders parents first); newline-delimited since dataset
       # names may contain spaces
       backupPrepareCommand = ''
         datasets="zroot/local/state"$'\n'"zdata/storage/storage"
+        # A missing pilot must still fail its restore check, without
+        # interrupting backups of the existing datasets.
+        if [[ $(zfs get -H -o value -s local org.tower:pilot zdata/tower-projects 2>/dev/null) == 1 ]]; then
+          datasets="$datasets"$'\n'"zdata/tower-projects"
+        fi
 
         for root in zroot/offsite zdata/offsite; do
           if names=$(zfs list -H -o name -t filesystem -r "$root" 2>/dev/null); then
@@ -106,7 +111,8 @@
 
         printf '%s\n' "$datasets" | while IFS= read -r dataset; do
           [ -n "$dataset" ] || continue
-          snapshot=$(zfs list -H -t snapshot -o name -s creation -r "$dataset" | tail -n 1)
+          # A newer child snapshot must never replace its parent's.
+          snapshot=$(zfs list -H -t snapshot -o name -s creation -d 1 "$dataset" | tail -n 1)
           if [[ -n "$snapshot" ]]; then
             mkdir -p "$RUNTIME_DIRECTORY/$snapshot"
             mount -t zfs "$snapshot" "$RUNTIME_DIRECTORY/$snapshot"
