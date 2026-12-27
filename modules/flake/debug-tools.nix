@@ -9,5 +9,7 @@ _: {
       openssl
       nvd
       nftables
+      file
+      binutils # strings
     ];
 }
