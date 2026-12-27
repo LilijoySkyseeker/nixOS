@@ -26,6 +26,7 @@ _: {
     };
     # Fixed for Homelab ZFS accounting and the user-manager mask on both agent nodes.
     agentNodeUid = 1919;
+    agentProjectUid = 1920;
     persistRoot = "/nix/state";
     # root's shell state on the servers, under each host's persistence root
     rootShellState = [
