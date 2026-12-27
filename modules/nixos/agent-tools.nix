@@ -9,10 +9,8 @@ _: {
       environment.systemPackages = with pkgs-unstable; [
         python3
         poppler-utils # pdftotext, pdfinfo
-        file
         unzip
         perl
-        binutils # strings
         xxd
         imagemagick # magick: resize, pad, montage, SVG to PNG
       ];
