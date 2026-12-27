@@ -55,6 +55,12 @@
         agentUserModule = config.flake.modules.nixos."agent-user";
       };
 
+      book-catalog = import ../../tests/book-catalog.nix {
+        pkgs = config.flake.pkgsUnstable;
+        agentUserModule = config.flake.modules.nixos."agent-user";
+        bookCatalogModule = config.flake.modules.nixos."book-catalog";
+      };
+
       radio-planner = import ../../tests/radio-planner.nix {
         pkgs = config.flake.pkgsUnstable;
         agentUserModule = config.flake.modules.nixos."agent-user";
