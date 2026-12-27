@@ -476,6 +476,12 @@
         mode = "0700";
       }
       {
+        directory = "/var/lib/agent-project";
+        user = "agent-project";
+        group = "agent-project";
+        mode = "0700";
+      }
+      {
         directory = "/var/lib/agent-paseo";
         mode = "0700";
       }

@@ -18,6 +18,7 @@ in
       };
       modules = [
         ../../hosts/thinkpad/configuration.nix
+        nixosModules.agent-project-client
         nixosModules.agent-node
         nixosModules."profile-pc"
         nixosModules."pull-deploy"
@@ -42,6 +43,7 @@ in
       };
       modules = [
         ../../hosts/torrent/configuration.nix
+        nixosModules.agent-project-client
         nixosModules."profile-pc"
         nixosModules."pull-deploy"
         nixosModules."nfs-homelab-mounts"
@@ -86,6 +88,7 @@ in
       };
       modules = [
         ../../hosts/homelab/configuration.nix
+        nixosModules.agent-project-server
         nixosModules.agent-node
         nixosModules."profile-server"
         nixosModules."pull-deploy"

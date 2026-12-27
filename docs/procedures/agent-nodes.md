@@ -72,6 +72,8 @@ the job commit to return to the old behaviour. A running task gets its
 own service and survives a Paseo restart. It ends at reboot. Host services,
 boot policy, new network access and permissions still go through nixOS.
 
+For an explicit transfer of one pilot project, see [Continue host-status on another machine](agent-project.md).
+
 ## Limits and recovery
 
 Each host caps the shared agent slice at 3 GiB and 512 tasks with lower CPU

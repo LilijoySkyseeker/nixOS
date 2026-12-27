@@ -1,4 +1,16 @@
 { config, inputs, ... }:
+let
+  testAgentProject =
+    pkgs:
+    import ../../tests/agent-project.nix {
+      inherit pkgs;
+      inherit (config.flake) vars;
+      impermanence = inputs.impermanence.nixosModules.impermanence;
+      client = config.flake.modules.nixos.agent-project-client;
+      server = config.flake.modules.nixos.agent-project-server;
+      agentNode = config.flake.modules.nixos.agent-node;
+    };
+in
 {
   perSystem = _: {
     checks = {
@@ -49,6 +61,9 @@
         pkgs = config.flake.pkgsUnstable;
         dockerPublishGuardModule = config.flake.modules.nixos."docker-publish-guard";
       };
+
+      agent-project = testAgentProject config.flake.pkgsUnstable;
+      agent-project-homelab = testAgentProject config.flake.pkgsHomelab;
 
       agent-node = import ../../tests/agent-node.nix {
         pkgs = config.flake.pkgsUnstable;
