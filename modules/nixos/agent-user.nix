@@ -391,7 +391,7 @@ let
               git
               jq
               ripgrep
-              (import ../../files/agent-python.nix { inherit lib python3; })
+              python3
               curl
               direnv
               nixfmt
