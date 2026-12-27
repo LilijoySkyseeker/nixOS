@@ -13,7 +13,7 @@
     },
     "evidence": "~/work/projects/agent-tuning/baseline-2026-11.md"
   },
-  "next_id": 7,
+  "next_id": 8,
   "aliases": {},
   "problems": [
     {
@@ -185,6 +185,28 @@
         }
       ],
       "baseline": null
+    },
+    {
+      "id": "P7",
+      "name": "new hosts inherit directions meant for the desktop",
+      "opened": "2026-12-26",
+      "attempts": [
+        {
+          "date": "2026-12-26",
+          "commit": "feat(agents): run independent Paseo workspaces on homelab and thinkpad",
+          "files": [
+            "modules/nixos/agent-user-AGENTS.md",
+            "modules/nixos/agent-torrent.md",
+            "modules/nixos/agent-secondary.md"
+          ],
+          "what": "Share the working rules and select the workspace instructions at build time. Describe host-local files and Git-backed Nix jobs on the two smaller hosts.",
+          "why": "The desktop instructions assume a shared vault, model server, GPU and owner folder that are absent on both hosts.",
+          "predicted": "In the first ten delegated jobs on the new hosts, at most one owner correction about which machine, path or runtime is available.",
+          "observed": null,
+          "by_family": null,
+          "status": "proposed"
+        }
+      ]
     }
   ]
 }

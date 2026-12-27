@@ -426,6 +426,9 @@
     ];
   };
 
+  # Keep work and transcripts in the backed-up state tree. Cap live agent
+  # data separately from system services. Snapshots and Nix builds are extra.
+  myZfsDatasetProperties."zroot/local/state"."userquota@${toString vars.agentNodeUid}" = "8G";
   # .zfs/snapshot is world-traversable and exposes old secrets at their old
   # modes; takes full effect only after a mount cycle, not just a switch
   myZfsDatasetProperties."zroot/local/state".snapdir = "disabled";
@@ -466,6 +469,16 @@
     hideMounts = true;
     directories = [
       "/etc/nixos"
+      {
+        directory = "/home/agent";
+        user = "agent";
+        group = "agent";
+        mode = "0700";
+      }
+      {
+        directory = "/var/lib/agent-paseo";
+        mode = "0700";
+      }
       "/var/log"
       "/var/lib/systemd/timers" # for systemd persistant timers during off time
       "/var/lib/nixos" # to stop complaiing about uid and guid on reboot

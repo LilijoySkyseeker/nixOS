@@ -50,6 +50,17 @@
         dockerPublishGuardModule = config.flake.modules.nixos."docker-publish-guard";
       };
 
+      agent-node = import ../../tests/agent-node.nix {
+        pkgs = config.flake.pkgsUnstable;
+        agentNode = config.flake.modules.nixos.agent-node;
+      };
+
+      agent-node-switch = import ../../tests/agent-node.nix {
+        pkgs = config.flake.pkgsHomelab;
+        agentNode = config.flake.modules.nixos.agent-node;
+        impermanence = inputs.impermanence.nixosModules.impermanence;
+      };
+
       agent-user = import ../../tests/agent-user.nix {
         pkgs = config.flake.pkgsUnstable;
         agentUserModule = config.flake.modules.nixos."agent-user";

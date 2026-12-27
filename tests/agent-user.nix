@@ -287,8 +287,10 @@ pkgs.testers.runNixOSTest {
         with open("${../modules/home-manager/claude-code/user-claude.md}") as f:
             rule = f.read()
         # every harness reads the same text
-        with open("${../modules/nixos/agent-user-AGENTS.md}") as f:
+        with open("${../modules/nixos/agent-torrent.md}") as f:
             shared = f.read()
+        with open("${../modules/nixos/agent-user-AGENTS.md}") as f:
+            shared += "\n" + f.read()
         harnesses = {
             "Claude Code": (".claude/CLAUDE.md", ".claude/skills"),
             "Codex": (".codex/AGENTS.md", ".agents/skills"),
