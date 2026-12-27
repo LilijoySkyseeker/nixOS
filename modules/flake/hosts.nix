@@ -46,6 +46,7 @@ in
         nixosModules."nfs-homelab-mounts"
         nixosModules."agent-user"
         nixosModules."radio-planner"
+        nixosModules."book-catalog"
         {
           home-manager.users.lilijoy =
             { config, ... }:
