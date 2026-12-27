@@ -10,6 +10,9 @@
     ./disko.nix
   ];
 
+  # Add the unprivileged agent to the desktop Nix daemon allowlist.
+  nix.settings.allowed-users = [ "agent" ];
+
   myPullDeploy = {
     enable = true;
     hostAttr = "thinkpad";

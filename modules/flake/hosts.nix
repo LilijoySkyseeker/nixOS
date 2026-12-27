@@ -18,6 +18,7 @@ in
       };
       modules = [
         ../../hosts/thinkpad/configuration.nix
+        nixosModules.agent-node
         nixosModules."profile-pc"
         nixosModules."pull-deploy"
         nixosModules."nfs-homelab-mounts"
@@ -85,6 +86,7 @@ in
       };
       modules = [
         ../../hosts/homelab/configuration.nix
+        nixosModules.agent-node
         nixosModules."profile-server"
         nixosModules."pull-deploy"
         nixosModules."health-alerts"

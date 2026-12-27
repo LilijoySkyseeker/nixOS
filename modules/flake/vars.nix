@@ -24,6 +24,8 @@ _: {
       torrent = "100.110.203.119";
       thinkpad = "100.95.127.26";
     };
+    # Fixed for Homelab ZFS accounting and the user-manager mask on both agent nodes.
+    agentNodeUid = 1919;
     persistRoot = "/nix/state";
     # root's shell state on the servers, under each host's persistence root
     rootShellState = [

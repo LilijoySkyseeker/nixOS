@@ -1,6 +1,10 @@
-# agent-user: unprivileged `agent` user on torrent for prompt-free agent work
-{
-  flake.modules.nixos."agent-user" =
+# Shared Unix account and task broker. Only Torrent has the vault and devices.
+{ config, ... }:
+let
+  tools = config.flake.pkgsUnstable;
+  agentNodeUid = config.flake.vars.agentNodeUid;
+  mkUser =
+    secondary:
     {
       config,
       lib,
@@ -12,7 +16,7 @@
       # the vault folders agents share, each mounted at ~/vault/<name>. Mounted
       # one by one so anything else at the vault root, Private included, stays
       # out of reach by default.
-      vaultFolders = [
+      vaultFolders = lib.optionals (!secondary) [
         "Areas"
         "Library"
         "Projects"
@@ -41,7 +45,9 @@
       instructionsFor =
         name:
         pkgs.writeText "agent-${name}-AGENTS.md" (
-          builtins.readFile ./agent-user-AGENTS.md
+          (if secondary then builtins.readFile ./agent-secondary.md else builtins.readFile ./agent-torrent.md)
+          + "\n"
+          + builtins.readFile ./agent-user-AGENTS.md
           + "\n"
           + builtins.readFile ../home-manager/claude-code/user-claude.md
         );
@@ -231,17 +237,21 @@
         # bound in; /dev/net/tun stays out (F4), and the device cgroup
         # refuses the display (card*) and iGPU nodes /dev/dri also carries
         PrivateDevices = true;
-        BindPaths = [
-          "-/dev/kvm"
-          "-/dev/kfd" # ROCm compute
-          "-/dev/dri"
-        ];
-        DeviceAllow = [
+        BindPaths =
+          if secondary then
+            [ "/home/agent" ]
+          else
+            [
+              "-/dev/kvm"
+              "-/dev/kfd" # ROCm compute
+              "-/dev/dri"
+            ];
+        DeviceAllow = lib.optionals (!secondary) [
           "/dev/kvm rw"
           "/dev/kfd rw"
           "${agentGpu} rw"
         ];
-        SupplementaryGroups = [
+        SupplementaryGroups = lib.optionals (!secondary) [
           "kvm"
           "render"
         ];
@@ -252,6 +262,27 @@
           "-/run/mullvad-vpn"
           "-/run/tailscale"
           "-/run/libvirt"
+        ]
+        ++ lib.optionals secondary [
+          "-/nix/state"
+          "-/storage"
+          "-/storage-bulk"
+          "-/srv"
+          "-/var/lib"
+          "-/run/docker.sock"
+          "-/run/secrets"
+          "-/run/user"
+        ];
+      }
+      // lib.optionalAttrs secondary {
+        ProtectHome = "tmpfs";
+        ProtectProc = "invisible";
+        RestrictNamespaces = true;
+        RestrictAddressFamilies = [
+          "AF_UNIX"
+          "AF_INET"
+          "AF_INET6"
+          "AF_NETLINK"
         ];
       };
       agentEnvironment = {
@@ -280,15 +311,25 @@
       egress = [
         {
           cmd = "iptables";
-          rules = map (net: "-d ${net} -j REJECT") [
-            "10.0.0.0/8"
-            "172.16.0.0/12"
-            "192.168.0.0/16"
-            "100.64.0.0/10" # tailnet
-            "169.254.0.0/16"
-            "224.0.0.0/4" # multicast
-            "255.255.255.255/32" # broadcast
-          ];
+          # No access to other local listeners on the new hosts. Keep DNS,
+          # the Paseo CLI and replies to the tailscaled proxy.
+          rules =
+            lib.optionals secondary [
+              "-o lo -m conntrack --ctstate ESTABLISHED -j RETURN"
+              "-d 127.0.0.1 -p tcp --dport 6767 -j RETURN"
+              "-d 127.0.0.53 -p udp --dport 53 -j RETURN"
+              "-d 127.0.0.53 -p tcp --dport 53 -j RETURN"
+              "-m addrtype --dst-type LOCAL -j REJECT"
+            ]
+            ++ map (net: "-d ${net} -j REJECT") [
+              "10.0.0.0/8"
+              "172.16.0.0/12"
+              "192.168.0.0/16"
+              "100.64.0.0/10" # tailnet
+              "169.254.0.0/16"
+              "224.0.0.0/4" # multicast
+              "255.255.255.255/32" # broadcast
+            ];
         }
         {
           cmd = "ip6tables";
@@ -297,28 +338,27 @@
           # keep out the LAN, whose public prefix the ISP may change; Google's
           # published ranges (www.gstatic.com/ipranges/goog.json, 2026-11-07)
           # can't include it
-          rules = [
-            "-o lo -j RETURN"
-          ]
-          ++ map (net: "-d ${net} -j RETURN") [
-            "2001:4860::/32"
-            "2404:6800::/32"
-            "2404:f340::/32"
-            "2600:1900::/29"
-            "2605:ef80::/32"
-            "2606:40::/32"
-            "2606:73c0::/32"
-            "2607:1c0:241:40::/60"
-            "2607:1c0:300::/40"
-            "2607:f8b0::/32"
-            "2620:11a:a000::/40"
-            "2620:120:e000::/40"
-            "2800:3f0::/32"
-            "2a00:1450::/32"
-            "2a03:ace0::/32"
-            "2c0f:fb50::/32"
-          ]
-          ++ [ "-j REJECT" ];
+          rules =
+            (if secondary then [ "-m addrtype --dst-type LOCAL -j REJECT" ] else [ "-o lo -j RETURN" ])
+            ++ map (net: "-d ${net} -j RETURN") [
+              "2001:4860::/32"
+              "2404:6800::/32"
+              "2404:f340::/32"
+              "2600:1900::/29"
+              "2605:ef80::/32"
+              "2606:40::/32"
+              "2606:73c0::/32"
+              "2607:1c0:241:40::/60"
+              "2607:1c0:300::/40"
+              "2607:f8b0::/32"
+              "2620:11a:a000::/40"
+              "2620:120:e000::/40"
+              "2800:3f0::/32"
+              "2a00:1450::/32"
+              "2a03:ace0::/32"
+              "2c0f:fb50::/32"
+            ]
+            ++ [ "-j REJECT" ];
         }
       ];
     in
@@ -332,16 +372,35 @@
       # own group, not isNormalUser's default `users`
       users.groups.agent = { };
       # lilijoy opens and drops files in ~/work; the agent gains nothing from this
-      users.users.lilijoy.extraGroups = [ "agent" ];
+      users.users.lilijoy = lib.mkIf (!secondary) { extraGroups = [ "agent" ]; };
       users.users.agent = {
         isNormalUser = true;
         group = "agent";
         # traverse only: lilijoy reaches ~/work, nothing else here
-        homeMode = "711";
+        homeMode = if secondary then "700" else "711";
+        uid = lib.mkIf secondary agentNodeUid;
         packages = [
-          webFetch
           agentTask
-        ];
+        ]
+        ++ (
+          if secondary then
+            (with tools; [
+              claude-code
+              codex
+              gh
+              git
+              jq
+              ripgrep
+              (import ../../files/agent-python.nix { inherit lib python3; })
+              curl
+              direnv
+              nixfmt
+              statix
+              deadnix
+            ])
+          else
+            [ webFetch ]
+        );
       };
 
       # no inbound ssh
@@ -355,14 +414,14 @@
           { hooks = usageHooks; };
 
       # nix daemon access, not trusted-users
-      environment.systemPackages = [ agentSetup ];
+      environment.systemPackages = lib.optional (!secondary) agentSetup;
 
       # after /etc/set-environment's DIRENV_CONFIG, for the agent's shells only
       environment.extraInit = ''
         if [ "$(id -un)" = agent ]; then export DIRENV_CONFIG=${direnvConfig}; fi
       '';
 
-      nix.settings.allowed-users = [ "agent" ];
+      nix.settings.allowed-users = lib.mkIf (!secondary) [ "agent" ];
 
       # agent-egress: jumped from OUTPUT for uid agent and gid nixbld (every
       # user's sandboxed builds, lilijoy's included)
@@ -383,7 +442,7 @@
       '';
 
       # bindfs: the shared vault folders only, agent-owned on its side, lilijoy:users on disk
-      system.fsPackages = [ pkgs.bindfs ];
+      system.fsPackages = lib.optional (!secondary) pkgs.bindfs;
       systemd = {
         # merge the keys this repo owns into the agent's CLI-owned settings.json
         services.claude-agent-settings = {
@@ -576,49 +635,65 @@
         # one cap for every agent's sessions: a runaway agent can't take the
         # desktop down with it
         slices.agent.sliceConfig = {
-          MemoryMax = "64G";
+          MemoryMax = if secondary then "3G" else "64G";
+          TasksMax = lib.mkIf secondary 512;
           CPUWeight = 50;
         };
 
-        tmpfiles.rules = [
-          # ~/work is shared with lilijoy (group agent); setgid + default acl keep
-          # files group-writable whoever creates them, whatever their umask
-          "d /home/agent/work 2770 agent agent -"
-          "a+ /home/agent/work - - - - default:user::rwx,default:group::rwx,default:mask::rwx,default:other::---"
-          # cold reads: Codex with no instructions, skills or config, only its own
-          # login (see other-agents); it refuses a CODEX_HOME that doesn't exist
-          "d /home/agent/.cold 0700 agent agent -"
-          "d /home/agent/.cold/.codex 0700 agent agent -"
-          # orientation for the agent; a store symlink, so edits go through the repo
-          "d /home/agent/.claude 0700 agent agent -"
-          "d /home/agent/.config 0700 agent agent -"
-          "d /home/agent/.config/git 0700 agent agent -"
-          "L+ /home/agent/.config/git/config - - - - ${gitIdentity}"
-          "L+ /home/agent/.config/git/ignore - - - - ${gitIgnore}"
-          "d /home/agent/.codex 0700 agent agent -"
-          # codex's user skill directory lives under it
-          "d /home/agent/.agents 0755 agent agent -"
-          "d /home/agent/.pi 0700 agent agent -"
-          "d /home/agent/.pi/agent 0700 agent agent -"
-        ]
-        # each harness's instructions and skill links
-        ++ lib.concatLists (
-          lib.mapAttrsToList (
-            name: harness:
-            [
-              "L+ /home/agent/${harness.instructions} - - - - ${instructionsFor name}"
+        tmpfiles.rules =
+          lib.optionals secondary (
+            map (name: "d /home/agent/work/${name} 0700 agent agent -") [
+              "repos"
+              "projects"
+              "inbox"
+              "scratch"
             ]
-            ++ lib.optionals (harness.skills != null) (
-              [ "d /home/agent/${harness.skills} 0755 agent agent -" ]
-              ++ lib.concatMap (
-                dir:
-                lib.mapAttrsToList (skill: _: "L+ /home/agent/${harness.skills}/${skill} - - - - ${dir}/${skill}") (
-                  builtins.readDir dir
-                )
-              ) skillDirs
-            )
-          ) harnesses
-        );
+          )
+          ++ [
+            # ~/work is shared with lilijoy (group agent); setgid + default acl keep
+            # files group-writable whoever creates them, whatever their umask
+            "d /home/agent/work 2770 agent agent -"
+            "a+ /home/agent/work - - - - default:user::rwx,default:group::rwx,default:mask::rwx,default:other::---"
+            # cold reads: Codex with no instructions, skills or config, only its own
+            # login (see other-agents); it refuses a CODEX_HOME that doesn't exist
+            "d /home/agent/.cold 0700 agent agent -"
+            "d /home/agent/.cold/.codex 0700 agent agent -"
+            # orientation for the agent; a store symlink, so edits go through the repo
+            "d /home/agent/.claude 0700 agent agent -"
+            "d /home/agent/.config 0700 agent agent -"
+            "d /home/agent/.config/git 0700 agent agent -"
+            "L+ /home/agent/.config/git/config - - - - ${gitIdentity}"
+            "L+ /home/agent/.config/git/ignore - - - - ${gitIgnore}"
+            "d /home/agent/.codex 0700 agent agent -"
+            # codex's user skill directory lives under it
+            "d /home/agent/.agents 0755 agent agent -"
+            "d /home/agent/.pi 0700 agent agent -"
+            "d /home/agent/.pi/agent 0700 agent agent -"
+          ]
+          # each harness's instructions and skill links
+          ++ lib.concatLists (
+            lib.mapAttrsToList (
+              name: harness:
+              [
+                "L+ /home/agent/${harness.instructions} - - - - ${instructionsFor name}"
+              ]
+              ++ lib.optionals (harness.skills != null) (
+                [ "d /home/agent/${harness.skills} 0755 agent agent -" ]
+                ++ lib.concatMap (
+                  dir:
+                  lib.mapAttrsToList (skill: _: "L+ /home/agent/${harness.skills}/${skill} - - - - ${dir}/${skill}") (
+                    builtins.removeAttrs (builtins.readDir dir) (
+                      lib.optionals secondary [
+                        "torrent-machine"
+                        "web-research"
+                        "local-ai"
+                      ]
+                    )
+                  )
+                ) skillDirs
+              )
+            ) harnesses
+          );
 
         # systemd mount + automount, not fileSystems
         mounts = map (folder: {
@@ -635,4 +710,8 @@
         }) vaultFolders;
       };
     };
+in
+{
+  flake.modules.nixos.agent-user = mkUser false;
+  flake.modules.nixos.agent-secondary-user = mkUser true;
 }
