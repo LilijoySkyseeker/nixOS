@@ -47,6 +47,7 @@ the old syncoid names:
 zbackup/backup/torrent/zroot/local/home      # NOT .../torrent/home
 zbackup/backup/thinkpad/zroot/local/root
 zbackup/backup/homelab/zdata/storage/storage
+zbackup/backup/homelab/zdata/tower-projects
 ```
 
 List what's actually there before planning anything:
@@ -91,6 +92,10 @@ mounted, which `zbackup`'s never are — it's the right tool on a *source*
 host's own datasets, e.g. recovering from torrent's local snapshots.)
 
 ## Rolling a host's dataset back in place
+
+**Exclude paired Tower volumes.** Their sync indexes live elsewhere.
+Use [the offline recovery procedure](tower-project.md#if-storage-fills-or-disappears)
+to protect newer edits on both machines.
 
 Destroys everything written since the snapshot. Deliberately not wrapped
 in the script —
@@ -160,10 +165,10 @@ run big ones under `tmux`.
 
 ## Restoring from the offsite restic backup
 
-Only `zroot/local/state` and `zdata/storage/storage` go offsite —
-`storage-bulk` does not, and neither does anything from `torrent` or
-`thinkpad`. Backblaze is the last resort, for when `zbackup` itself is
-gone.
+The weekly job includes Homelab's `zroot/local/state`, `zdata/storage/storage`,
+the [Tower pilot](tower-project.md) `zdata/tower-projects` and any explicit
+offsite-tier datasets. It excludes `storage-bulk` and the PCs' own replicas.
+Check the actual snapshot for the file you need.
 
 ```
 scripts/restore-drill restic --include '/run/restic-backups-backblazeWeekly/zroot/...' \

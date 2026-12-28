@@ -10,6 +10,9 @@ sync, remote execution, scheduling and host administration.
 a change, and the original machine can verify it. Local work remains usable
 offline. Only commits received by Homelab travel.
 
+To share a report separately from the code, see
+[One offline project on Homelab and the ThinkPad](tower-project.md).
+
 ## First handoff
 
 Activate Homelab first, then boot the new generation on the ThinkPad. Use

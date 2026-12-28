@@ -205,6 +205,19 @@
           "observed": null,
           "by_family": null,
           "status": "proposed"
+        },
+        {
+          "date": "2026-12-27",
+          "commit": "feat(fleet): share one offline project on Homelab and ThinkPad",
+          "files": [
+            "modules/nixos/agent-secondary.md"
+          ],
+          "what": "Name the shared fleet-status folder, its audience, two-way deletion, offsite backup, conflicts and the delivery check. Keep each agent home local.",
+          "why": "The old guidance says nothing syncs. A fresh agent would need the owner to supply the location and explain which results travel.",
+          "predicted": "In the first ten fleet-status handoffs after pairing, at most one owner intervention to explain the path, scope or how to verify delivery.",
+          "observed": null,
+          "by_family": null,
+          "status": "proposed"
         }
       ]
     }
