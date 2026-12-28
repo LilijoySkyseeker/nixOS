@@ -16,6 +16,7 @@ _: {
         perl
         xxd
         imagemagick # magick: resize, pad, montage, SVG to PNG
+        bubblewrap # bwrap: Codex's sandbox, and upstream binaries (torrent-machine)
       ];
     };
 }
