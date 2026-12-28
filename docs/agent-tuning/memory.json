@@ -119,7 +119,7 @@
           "predicted": "In the first four weeks, zero owner corrections for stale review versions or switching families after only one model refusal. Check both families separately and mark fallback untested where no refusal occurred.",
           "observed": null,
           "by_family": null,
-          "status": "proposed"
+          "status": "live"
         }
       ],
       "baseline": {
@@ -204,7 +204,7 @@
           "predicted": "In the first ten delegated jobs on the new hosts, at most one owner correction about which machine, path or runtime is available.",
           "observed": null,
           "by_family": null,
-          "status": "proposed"
+          "status": "live"
         },
         {
           "date": "2026-12-27",
@@ -217,7 +217,7 @@
           "predicted": "In the first ten fleet-status handoffs after pairing, at most one owner intervention to explain the path, scope or how to verify delivery.",
           "observed": null,
           "by_family": null,
-          "status": "proposed"
+          "status": "live"
         }
       ]
     },
