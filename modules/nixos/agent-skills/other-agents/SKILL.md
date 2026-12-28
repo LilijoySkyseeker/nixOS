@@ -39,9 +39,11 @@ claude -p --safe-mode --disable-slash-commands --model fable --effort high --out
 For a document, run from an empty folder with `--tools "" -- "<brief>"`
 and embed the document in the brief.
 
-It reads only the folder it starts in. For anything outside it (a diff in
-`/tmp`, a vault note such as `Security.md`, the store), add
-`--add-dir <path>` before `--`, or embed the text in the brief.
+It reads only the folder it starts in. For files outside it (a diff, a
+vault note such as `Security.md`, a store path), add `--add-dir <folder>`
+before `--`, naming the folder that holds them: put a diff in a fresh
+`mktemp -d` folder rather than adding all of `/tmp`. With `--tools ""`
+nothing is read, so embed those files in the brief.
 
 **Codex.** Start outside the repo to avoid loading its skills. The
 reviewer can read anywhere and write nowhere. Give absolute paths or

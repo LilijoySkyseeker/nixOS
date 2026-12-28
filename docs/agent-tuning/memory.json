@@ -253,7 +253,7 @@
           "files": [
             "modules/nixos/agent-skills/other-agents/SKILL.md"
           ],
-          "what": "Say that a safe-mode Claude reviewer reads only its start folder, and that --add-dir <path> before -- (tested 2026-12-28) or an embedded text gives it a diff, vault note or store path.",
+          "what": "Say that a safe-mode Claude reviewer reads only its start folder, and that --add-dir <folder> before -- (tested 2026-12-28) gives it the folder holding a diff, vault note or store path; with --tools \"\" the text is embedded instead.",
           "why": "On 12-20, 12-26 and 12-27 three Codex cold reads found their Claude reviewer denied the brief's Security.md, /tmp diff or /nix/store, and the reviews ran on the worktree alone.",
           "predicted": "In the four weeks after merge, no ENVIRONMENT.md entry about a Claude cold reader denied a path outside the repo. Untested if fewer than 3 Claude cold reads of a brief that names such a path.",
           "observed": null,
@@ -266,7 +266,7 @@
           "files": [
             "modules/nixos/agent-skills/torrent-machine/SKILL.md"
           ],
-          "what": "Name the two owner-only folders under ~/work to exclude from broad searches, say the vault's top folders are separate mounts (use mv, not rename), and say Codex's shell refuses rm -f/-rf.",
+          "what": "Name the owner-only folders under ~/work, with an rg glob that excludes them, for broad searches, say the vault's top folders are separate mounts (use mv, not rename), and say Codex's shell refuses rm -f/-rf.",
           "why": "Between 11-08 and 12-28 agents logged the agent-identity/google denial 14 times, the cross-mount vault rename three times (12-17, 12-26 twice) and the rm -f refusal six times (12-20 to 12-26), each rediscovering it.",
           "predicted": "In the four weeks after merge, at most one ENVIRONMENT.md entry for any of the three, against 23 in the seven weeks before.",
           "observed": null,
