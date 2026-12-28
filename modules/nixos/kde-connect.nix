@@ -24,7 +24,7 @@ in
 
     # the tray widget reads the daemon over blocking D-Bus on Plasma's main thread,
     # which froze the panel; the indicator and the daemon stay
-    # TODO: drop when KDE bug 527798 is fixed in kdeconnect-kde
+    # TODO: drop when the locked kdeconnect-kde contains commit ab3e5bb9 (KDE bug 527798)
     nixpkgs.overlays = [
       (_: prev: {
         kdePackages = prev.kdePackages.overrideScope (

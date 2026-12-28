@@ -1,5 +1,5 @@
 {
-  "measure": "owner messages per 100 owner messages, from sessions the owner started in Paseo; a floor (labellers see one agent reply back). Each attempt is observed over the 4 weeks after it merges; under 500 owner messages in that window is insufficient evidence, not success.",
+  "measure": "babysitting messages per 100 owner messages, from sessions the owner started in Paseo; a floor (labellers see one agent reply back). Each attempt is observed over the 4 weeks after it merges; under 500 owner messages in that window is insufficient evidence, not success.",
   "baseline": {
     "window": "2026-10-18/2026-11-17",
     "owner_messages": 1898,
@@ -13,7 +13,7 @@
     },
     "evidence": "~/work/projects/agent-tuning/baseline-2026-11.md"
   },
-  "next_id": 8,
+  "next_id": 10,
   "aliases": {},
   "problems": [
     {
@@ -32,7 +32,7 @@
           "predicted": "owner prompts to log an environment failure: 0.42 per 100 owner messages to under 0.1",
           "observed": null,
           "by_family": null,
-          "status": "proposed"
+          "status": "live"
         }
       ],
       "baseline": {
@@ -56,7 +56,7 @@
           "predicted": "bare proceed/yes replies to a needless check-in: 0.79 per 100 owner messages to under 0.2",
           "observed": null,
           "by_family": null,
-          "status": "proposed"
+          "status": "live"
         }
       ],
       "baseline": {
@@ -81,7 +81,7 @@
           "predicted": "owner pushback on unwanted goal-setting: 0.21 per 100 owner messages to under 0.05",
           "observed": null,
           "by_family": null,
-          "status": "proposed"
+          "status": "live"
         }
       ],
       "baseline": {
@@ -105,7 +105,7 @@
           "predicted": "owner asks whether a required cold read was done: 0.16 per 100 owner messages to 0",
           "observed": null,
           "by_family": null,
-          "status": "proposed"
+          "status": "live"
         },
         {
           "date": "2026-12-23",
@@ -119,7 +119,7 @@
           "predicted": "In the first four weeks, zero owner corrections for stale review versions or switching families after only one model refusal. Check both families separately and mark fallback untested where no refusal occurred.",
           "observed": null,
           "by_family": null,
-          "status": "proposed"
+          "status": "live"
         }
       ],
       "baseline": {
@@ -143,7 +143,7 @@
           "predicted": "when the skill runs, the owner doesn't ask again for a re-pitch of the same work within their next 2 messages in that session, in at least 4 of 5 uses; untested if it runs fewer than 3 times in the window",
           "observed": null,
           "by_family": null,
-          "status": "proposed"
+          "status": "live"
         }
       ],
       "baseline": {
@@ -167,7 +167,7 @@
           "predicted": "In the first ten observed ordinary helper calls that use this skill, every call selects qwen4-35b-a3b and requests at most 8192 response tokens including reasoning; any other default model or larger requested budget is a failed routing prediction. Explicit fallback requests are excluded. Report the actual count and individual outcomes if fewer than ten applicable calls occur, without treating missing observations as success. Separately, expect zero owner corrections for stale model/context guidance in the four weeks after merge; fewer than 500 owner messages remains insufficient evidence of a babysitting-rate improvement.",
           "observed": null,
           "by_family": null,
-          "status": "proposed"
+          "status": "live"
         },
         {
           "date": "2026-12-19",
@@ -181,7 +181,7 @@
           "predicted": "For the first ten observed helper calls following this guidance after activation, zero use the retired qwen3.8-27b ID and zero send Qwen-specific enable_thinking to Glimmer. Report actual counts if fewer occur, without treating missing observations as success. Fewer than 500 owner messages remains insufficient for babysitting-rate improvement.",
           "observed": null,
           "by_family": null,
-          "status": "proposed"
+          "status": "live"
         }
       ],
       "baseline": null
@@ -204,7 +204,7 @@
           "predicted": "In the first ten delegated jobs on the new hosts, at most one owner correction about which machine, path or runtime is available.",
           "observed": null,
           "by_family": null,
-          "status": "proposed"
+          "status": "live"
         },
         {
           "date": "2026-12-27",
@@ -217,9 +217,64 @@
           "predicted": "In the first ten fleet-status handoffs after pairing, at most one owner intervention to explain the path, scope or how to verify delivery.",
           "observed": null,
           "by_family": null,
-          "status": "proposed"
+          "status": "live"
         }
       ]
+    },
+    {
+      "id": "P8",
+      "name": "agents rediscover web walls another agent already worked around",
+      "opened": "2026-12-14",
+      "attempts": [
+        {
+          "date": "2026-12-14",
+          "commit": "web-research: four walls from the week's friction log",
+          "files": [
+            "modules/nixos/agent-skills/web-research/SKILL.md"
+          ],
+          "what": "Name extremetech and web.archive.org among the sites WebFetch refuses; fetch Wayback snapshots with curl --compressed; say Arctic Shift's comment text search can time out on a busy subreddit; add california.public.law as the route when leginfo serves Cloudflare's challenge.",
+          "why": "Between 2026-12-09 and 2026-12-13 four agents each logged one of these walls in ENVIRONMENT.md and found the workaround themselves; the skill named none of them.",
+          "predicted": "In the four weeks after merge, none of these four walls is logged again in ENVIRONMENT.md by an agent that read the skill. Owner babysitting is unaffected: these cost agent time, not owner messages.",
+          "observed": null,
+          "by_family": null,
+          "status": "proposed"
+        }
+      ],
+      "baseline": null
+    },
+    {
+      "id": "P9",
+      "name": "agents rediscover a machine or reviewer quirk another agent already logged",
+      "opened": "2026-12-28",
+      "attempts": [
+        {
+          "date": "2026-12-28",
+          "commit": "other-agents: a Claude cold read reads outside the repo only with --add-dir",
+          "files": [
+            "modules/nixos/agent-skills/other-agents/SKILL.md"
+          ],
+          "what": "Say that a safe-mode Claude reviewer reads only its start folder, and that --add-dir <folder> before -- (tested 2026-12-28) gives it the folder holding a diff, vault note or store path; with --tools \"\" the text is embedded instead.",
+          "why": "On 12-20, 12-26 and 12-27 three Codex cold reads found their Claude reviewer denied the brief's Security.md, /tmp diff or /nix/store, and the reviews ran on the worktree alone.",
+          "predicted": "In the four weeks after merge, no ENVIRONMENT.md entry about a Claude cold reader denied a path outside the repo. Untested if fewer than 3 Claude cold reads of a brief that names such a path.",
+          "observed": null,
+          "by_family": null,
+          "status": "proposed"
+        },
+        {
+          "date": "2026-12-28",
+          "commit": "torrent-machine: owner-only folders, vault moves and Codex's rm guard",
+          "files": [
+            "modules/nixos/agent-skills/torrent-machine/SKILL.md"
+          ],
+          "what": "Name the owner-only folders under ~/work, with an rg glob that excludes them, for broad searches, say the vault's top folders are separate mounts (use mv, not rename), and say Codex's shell refuses rm -f/-rf.",
+          "why": "Between 11-08 and 12-28 agents logged the agent-identity/google denial 14 times, the cross-mount vault rename three times (12-17, 12-26 twice) and the rm -f refusal six times (12-20 to 12-26), each rediscovering it.",
+          "predicted": "In the four weeks after merge, at most one ENVIRONMENT.md entry for any of the three, against 23 in the seven weeks before.",
+          "observed": null,
+          "by_family": null,
+          "status": "proposed"
+        }
+      ],
+      "baseline": null
     }
   ]
 }
