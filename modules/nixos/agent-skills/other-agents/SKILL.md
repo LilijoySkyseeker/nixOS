@@ -39,6 +39,10 @@ claude -p --safe-mode --disable-slash-commands --model fable --effort high --out
 For a document, run from an empty folder with `--tools "" -- "<brief>"`
 and embed the document in the brief.
 
+It reads only the folder it starts in. For anything outside it (a diff in
+`/tmp`, a vault note such as `Security.md`, the store), add
+`--add-dir <path>` before `--`, or embed the text in the brief.
+
 **Codex.** Start outside the repo to avoid loading its skills. The
 reviewer can read anywhere and write nowhere. Give absolute paths or
 embed the document. Run this block together, changing `astra` to `sol`

@@ -13,7 +13,7 @@
     },
     "evidence": "~/work/projects/agent-tuning/baseline-2026-11.md"
   },
-  "next_id": 9,
+  "next_id": 10,
   "aliases": {},
   "problems": [
     {
@@ -235,6 +235,27 @@
           "what": "Name extremetech and web.archive.org among the sites WebFetch refuses; fetch Wayback snapshots with curl --compressed; say Arctic Shift's comment text search can time out on a busy subreddit; add california.public.law as the route when leginfo serves Cloudflare's challenge.",
           "why": "Between 2026-12-09 and 2026-12-13 four agents each logged one of these walls in ENVIRONMENT.md and found the workaround themselves; the skill named none of them.",
           "predicted": "In the four weeks after merge, none of these four walls is logged again in ENVIRONMENT.md by an agent that read the skill. Owner babysitting is unaffected: these cost agent time, not owner messages.",
+          "observed": null,
+          "by_family": null,
+          "status": "proposed"
+        }
+      ],
+      "baseline": null
+    },
+    {
+      "id": "P9",
+      "name": "agents rediscover a machine or reviewer quirk another agent already logged",
+      "opened": "2026-12-28",
+      "attempts": [
+        {
+          "date": "2026-12-28",
+          "commit": "other-agents: a Claude cold read reads outside the repo only with --add-dir",
+          "files": [
+            "modules/nixos/agent-skills/other-agents/SKILL.md"
+          ],
+          "what": "Say that a safe-mode Claude reviewer reads only its start folder, and that --add-dir <path> before -- (tested 2026-12-28) or an embedded text gives it a diff, vault note or store path.",
+          "why": "On 12-20, 12-26 and 12-27 three Codex cold reads found their Claude reviewer denied the brief's Security.md, /tmp diff or /nix/store, and the reviews ran on the worktree alone.",
+          "predicted": "In the four weeks after merge, no ENVIRONMENT.md entry about a Claude cold reader denied a path outside the repo. Untested if fewer than 3 Claude cold reads of a brief that names such a path.",
           "observed": null,
           "by_family": null,
           "status": "proposed"
