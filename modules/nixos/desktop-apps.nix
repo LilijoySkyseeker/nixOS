@@ -2,7 +2,6 @@ _: {
   flake.modules.nixos."desktop-apps" =
     {
       pkgs-unstable,
-      inputs,
       vars,
       ...
     }:
@@ -44,7 +43,6 @@ _: {
         spotify
         claude-code
         chatgpt
-        inputs.llm-agents.packages.${pkgs-unstable.stdenv.hostPlatform.system}.claude-desktop
 
         feishin
         prismlauncher
