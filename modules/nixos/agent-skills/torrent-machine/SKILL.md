@@ -104,6 +104,15 @@ leaves as you, through the same egress firewall.
   without `-i` ("exceeds complexity limits"): use `rg` or Python's `re`
   for those. bfs rejects GNU find's relative `-newermt '-15 minutes'`
   (use `-mmin -15`). Codex shells have the GNU tools.
+- **Owner-only folders:** `~/work/projects/agent-identity/google` and
+  `~/work/repos/external/paseo-live/.dev/user-data` are the owner's and
+  refuse you by design. A broad `rg`, `find` or `du` over `~/work` reports
+  Permission denied there: exclude them (`rg -g '!agent-identity/google'`).
+- **Vault moves:** each top folder of `~/vault` (`Areas`, `Library`,
+  `Projects`, `Old`) is its own mount, so a rename between them fails with
+  "Invalid cross-device link" (Errno 18). Use `mv` or `shutil.move`.
+- **Codex's shell** refuses `rm -f` and `rm -rf` ("rm -f style commands are
+  not permitted"); remove named files with plain `rm` or `rm -r`.
 - **Python on downloaded data:** run it with `-I`, from a directory that
   holds only your own scripts.
 - **Python packages:** `nix shell nixpkgs#python3Packages.<pkg>` doesn't

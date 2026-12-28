@@ -259,6 +259,19 @@
           "observed": null,
           "by_family": null,
           "status": "proposed"
+        },
+        {
+          "date": "2026-12-28",
+          "commit": "torrent-machine: owner-only folders, vault moves and Codex's rm guard",
+          "files": [
+            "modules/nixos/agent-skills/torrent-machine/SKILL.md"
+          ],
+          "what": "Name the two owner-only folders under ~/work to exclude from broad searches, say the vault's top folders are separate mounts (use mv, not rename), and say Codex's shell refuses rm -f/-rf.",
+          "why": "Between 11-08 and 12-28 agents logged the agent-identity/google denial 14 times, the cross-mount vault rename three times (12-17, 12-26 twice) and the rm -f refusal six times (12-20 to 12-26), each rediscovering it.",
+          "predicted": "In the four weeks after merge, at most one ENVIRONMENT.md entry for any of the three, against 23 in the seven weeks before.",
+          "observed": null,
+          "by_family": null,
+          "status": "proposed"
         }
       ],
       "baseline": null
