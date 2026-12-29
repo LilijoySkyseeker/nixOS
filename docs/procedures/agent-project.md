@@ -11,7 +11,7 @@ a change, and the original machine can verify it. Local work remains usable
 offline. Only commits received by Homelab travel.
 
 To share a report separately from the code, see
-[One offline project on Homelab and the ThinkPad](tower-project.md).
+[One offline project on Torrent, Homelab and the ThinkPad](tower-project.md).
 
 ## First handoff
 

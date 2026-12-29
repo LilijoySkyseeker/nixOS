@@ -6,6 +6,12 @@ let
   pkgsUnstable = config.flake.pkgsUnstable;
   pkgsStable = config.flake.pkgsStable;
   pkgsHomelab = config.flake.pkgsHomelab;
+  towerDesktop.home-manager.users.lilijoy =
+    { config, ... }:
+    {
+      home.file."Tower/Projects/fleet-status".source =
+        config.lib.file.mkOutOfStoreSymlink "/tower/Projects/fleet-status";
+    };
 in
 {
   flake.nixosConfigurations = {
@@ -21,14 +27,7 @@ in
         nixosModules.agent-project-client
         nixosModules.agent-node
         nixosModules.tower-thinkpad
-        {
-          home-manager.users.lilijoy =
-            { config, ... }:
-            {
-              home.file."Tower/Projects/fleet-status".source =
-                config.lib.file.mkOutOfStoreSymlink "/tower/Projects/fleet-status";
-            };
-        }
+        towerDesktop
         nixosModules."profile-pc"
         nixosModules."pull-deploy"
         nixosModules."nfs-homelab-mounts"
@@ -57,6 +56,8 @@ in
         nixosModules."pull-deploy"
         nixosModules."nfs-homelab-mounts"
         nixosModules."agent-user"
+        nixosModules.tower-torrent
+        towerDesktop
         nixosModules."radio-planner"
         nixosModules."book-catalog"
         {

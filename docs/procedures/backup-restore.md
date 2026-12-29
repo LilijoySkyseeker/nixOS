@@ -95,7 +95,7 @@ host's own datasets, e.g. recovering from torrent's local snapshots.)
 
 **Exclude paired Tower volumes.** Their sync indexes live elsewhere.
 Use [the offline recovery procedure](tower-project.md#if-storage-fills-or-disappears)
-to protect newer edits on both machines.
+to protect newer edits on all paired machines.
 
 Destroys everything written since the snapshot. Deliberately not wrapped
 in the script —

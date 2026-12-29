@@ -4,6 +4,7 @@ let
     pkgs:
     import ../../tests/tower-project.nix {
       inherit pkgs;
+      desktopPkgs = config.flake.pkgsUnstable;
       inherit (config.flake) vars;
       modules = config.flake.modules.nixos;
       prepare =
