@@ -145,6 +145,24 @@ in
 
       programs.nix-index-database.comma.enable = true;
 
+      # Neovim runs the shell on backticks in a directory name while searching upward from a file
+      # (ruby, rust and other filetype plugins do it on open), so opening a file in a hostile repo
+      # or archive runs its author's command (Vim CVE-2026-160592, GHSA-jjw7-3x6c-rj82).
+      # Backport of neovim/neovim@8e1910c (vim-patch:9.2.1609), on Neovim master only.
+      # Applied only while the source lacks the fix, so a pin that gains it keeps building.
+      # TODO: drop when every host's locked neovim-unwrapped contains neovim/neovim@8e1910c
+      nixpkgs.overlays = [
+        (_: prev: {
+          neovim-unwrapped = prev.neovim-unwrapped.overrideAttrs (old: {
+            postPatch = (old.postPatch or "") + ''
+              if ! grep -q "or contains a backtick" src/nvim/file_search.c; then
+                patch -p1 < ${./neovim-findfile-backtick.patch}
+              fi
+            '';
+          });
+        })
+      ];
+
       programs.neovim = {
         enable = true;
         defaultEditor = lib.mkForce true;
