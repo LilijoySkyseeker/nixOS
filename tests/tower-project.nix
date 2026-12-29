@@ -1,7 +1,8 @@
-# Real agent sandbox, ZFS, zrepl and two paired services on an isolated VLAN.
-# Only Tailscale's view of the other peer is supplied by the test.
+# Real agent sandbox, ZFS, zrepl and three paired services on an isolated VLAN.
+# Only Tailscale's view of the peers is supplied by the test.
 {
   pkgs,
+  desktopPkgs,
   modules,
   vars,
   prepare,
@@ -9,20 +10,38 @@
 let
   archiveIP = "100.64.1.1";
   pcIP = vars.tailnetIPv4.thinkpad;
+  torrentIP = vars.tailnetIPv4.torrent;
   fixture =
-    server:
+    localIP:
     let
-      localIP = if server then archiveIP else pcIP;
-      peerIP = if server then pcIP else archiveIP;
-      peer = if server then "thinkpad" else "homelab";
+      server = localIP == archiveIP;
+      peer = name: ip: {
+        DNSName = "${name}.taila4ae6c.ts.net.";
+        TailscaleIPs = [ ip ];
+        Tags = [ "tag:${name}" ];
+      };
+      view = builtins.toJSON {
+        BackendState = "Running";
+        Self.TailscaleIPs = [ localIP ];
+        Peer =
+          if server then
+            {
+              "nodekey:${pkgs.lib.fixedWidthString 64 "0" "1"}" = peer "thinkpad" pcIP;
+              "nodekey:${pkgs.lib.fixedWidthString 64 "0" "2"}" = peer "torrent" torrentIP;
+            }
+          else
+            {
+              "nodekey:${pkgs.lib.fixedWidthString 64 "0" "3"}" = peer "homelab" archiveIP;
+            };
+      };
       reply = pkgs.writeShellScript "peer-map" ''
         read -r request
         [[ $request == "GET /localapi/v0/status "* ]] || exit 1
         while read -r line && [[ $line != $'\r' ]]; do :; done
-        tag=tag:${peer}
-        if [[ -e /run/wrong-tag ]]; then tag=tag:other; fi
-        printf 'HTTP/1.0 200 OK\r\nContent-Type: application/json\r\n\r\n'
-        printf '{"BackendState":"Running","Self":{"TailscaleIPs":["${localIP}"]},"Peer":{"nodekey:%064d":{"DNSName":"${peer}.taila4ae6c.ts.net.","TailscaleIPs":["${peerIP}"],"Tags":["%s"]}}}' 1 "$tag"
+        view='${view}'
+        if [[ -e /run/wrong-tag ]]; then view="''${view//tag:/other:}"; fi
+        if [[ -e /run/wrong-pin ]]; then view="''${view//${torrentIP}/100.64.1.22}"; fi
+        printf 'HTTP/1.0 200 OK\r\nContent-Type: application/json\r\n\r\n%s' "$view"
       '';
     in
     {
@@ -63,9 +82,13 @@ let
           fi
           systemd-tmpfiles --create --prefix=/nix/var/tower
           ${pkgs.lib.optionalString server ''
-            zpool create -O sync=disabled -m none zdata /dev/vdc
-            zpool create -m none zbackup /dev/vdd
-            zfs create -p zbackup/backup/homelab
+            if ! zpool list -H zdata >/dev/null 2>&1 && ! zpool import -d /dev zdata; then
+              zpool create -O sync=disabled -m none zdata /dev/vdc
+            fi
+            if ! zpool list -H zbackup >/dev/null 2>&1 && ! zpool import -d /dev zbackup; then
+              zpool create -m none zbackup /dev/vdd
+              zfs create -p zbackup/backup/homelab
+            fi
           ''}
         '';
       };
@@ -73,8 +96,9 @@ let
 in
 pkgs.testers.runNixOSTest {
   name = "tower-project";
+  node.pkgsReadOnly = false;
   defaults = {
-    imports = [ modules.agent-node ];
+    nixpkgs.config.allowUnfree = true;
     networking.nftables.enable = false;
     virtualisation.writableStore = true;
     virtualisation.memorySize = 2560;
@@ -91,7 +115,10 @@ pkgs.testers.runNixOSTest {
     ];
   };
   nodes.archive = {
-    imports = [ (fixture true) ];
+    imports = [
+      (fixture archiveIP)
+      modules.agent-node
+    ];
     networking.hostId = "abcd1234";
     virtualisation.emptyDiskImages = [
       3072
@@ -136,12 +163,42 @@ pkgs.testers.runNixOSTest {
   };
   nodes.pc = {
     imports = [
-      (fixture false)
+      (fixture pcIP)
+      modules.agent-node
       modules.tower-thinkpad
     ];
     networking.hostId = "abcd1235";
     virtualisation.emptyDiskImages = [ 3072 ];
     users.users.${vars.username}.isNormalUser = true;
+  };
+  # Use Torrent's real service sandbox and task broker. Substitute a
+  # permission probe for the interactive daemon and model server.
+  nodes.torrent = { agentUnit, ... }: {
+    imports = [
+      (fixture torrentIP)
+      modules.agent-user
+      modules.tower-torrent
+    ];
+    # The desktop-only web-fetch patch targets the PC pin's build system.
+    nixpkgs.overlays = [ (_: _: { inherit (desktopPkgs) curl-impersonate; }) ];
+    networking.hostId = "abcd1236";
+    virtualisation.emptyDiskImages = [ 3072 ];
+    users.users.${vars.username} = {
+      isNormalUser = true;
+      homeMode = "700";
+    };
+    systemd.services.paseo = agentUnit // {
+      serviceConfig = agentUnit.serviceConfig // {
+        ExecStart = pkgs.writeShellScript "paseo-probe" ''
+          set -eu
+          test -w /tower/Projects/fleet-status
+          test ! -w /tower/Projects
+          test ! -r /nix/var/tower/sync/key.pem
+          touch /home/agent/work/probe-ok
+          exec sleep infinity
+        '';
+      };
+    };
   };
   testScript = ''
     owner = "${vars.username}"

@@ -218,6 +218,20 @@
           "observed": null,
           "by_family": null,
           "status": "proposed"
+        },
+        {
+          "date": "2026-12-29",
+          "commit": "feat(fleet): include Torrent in the offline fleet-status project",
+          "files": [
+            "modules/nixos/agent-secondary.md",
+            "modules/nixos/agent-user-AGENTS.md"
+          ],
+          "what": "Share the fleet-status path and scope with all three hosts. Exclude vault content and require independent checks of incoming instructions. Explain how to check one PC on Homelab, distinguish each transfer and verify receipt.",
+          "why": "Torrent lacked the shared folder instructions. Once there are two PCs, a clean queue on one can be mistaken for delivery to the other.",
+          "predicted": "In the first ten handoffs involving Torrent, at most one owner correction about where to save a report or which device received it.",
+          "observed": null,
+          "by_family": null,
+          "status": "proposed"
         }
       ]
     }

@@ -2,9 +2,10 @@
 
 Use either machine from Paseo when Torrent is off. Each machine has its own
 work, provider sign-ins, sessions and Git checkouts. Only the paired
-[fleet-status result folder](tower-project.md) syncs automatically. Agent
-homes stay separate. Neither node grants access to the desktop vault or host
-administration. The ThinkPad needs to be awake. Homelab and Torrent share power.
+[fleet-status result folder](tower-project.md) syncs automatically, including
+with Torrent when paired. Agent homes stay separate. Neither node grants
+access to the desktop vault or host administration. The ThinkPad needs to
+be awake. Homelab and Torrent share power.
 
 ## Enable a node
 

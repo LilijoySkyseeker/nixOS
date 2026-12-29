@@ -16,7 +16,7 @@ let
   archiveDataset = "zdata/tower-projects";
   canary = "backup-canary homelab ${archiveDataset} v1";
   common =
-    server:
+    host:
     {
       config,
       lib,
@@ -24,15 +24,20 @@ let
       ...
     }:
     let
+      server = host == "homelab";
+      pins = { inherit (vars.tailnetIPv4) thinkpad torrent; };
       dataset = if server then archiveDataset else "zroot/tower-projects";
       pool = if server then "zdata" else "zroot";
-      peer = if server then "thinkpad" else "homelab";
       program = lib.getExe syncthing;
       egress = "OUTPUT ! -o tailscale0 -m owner --uid-owner ${toString vars.towerSyncUid} -j REJECT";
-      status = pkgs.callPackage ../../files/tower-project/status.nix { };
+      status = pkgs.callPackage ../../files/tower-project/status.nix { inherit server; };
       control = pkgs.callPackage ../../files/tower-project/control.nix {
-        inherit state peer syncthing;
-        inherit (vars.tailnetIPv4) thinkpad;
+        inherit
+          state
+          host
+          pins
+          syncthing
+          ;
         tailscale = config.services.tailscale.package;
       };
       sandbox = {
@@ -102,7 +107,7 @@ let
       systemd.services.paseo = editor;
       systemd.services."agent-task@" = editor;
 
-      # Both hosts mount zroot/local/nix here. Unlike /home, / and
+      # All three hosts mount zroot/local/nix here. Unlike /home, / and
       # /nix/state, it is persistent and outside snapshot/replication jobs.
       systemd.tmpfiles.rules = [
         "d ${state} 0711 root root -"
@@ -298,7 +303,7 @@ let
             "AF_NETLINK"
           ];
           IPAddressDeny = "any";
-          IPAddressAllow = if server then vars.tailnetIPv4.thinkpad else "100.64.0.0/10";
+          IPAddressAllow = if server then builtins.attrValues pins else [ "100.64.0.0/10" ];
           Restart = "on-failure";
           RestartSec = 10;
           ExecStart = "${program} serve --home=${identity} --no-browser --no-restart --no-upgrade";
@@ -308,26 +313,60 @@ let
         preStart = ''
           set -euo pipefail
           umask 0077
-          read -r id localIP peerIP < "$CREDENTIALS_DIRECTORY/peer"
+          self=$(${program} device-id --home="$PWD")
+          # One line per peer, including the original single ThinkPad record.
+          # Preserve membership by name if the operator changes a pin.
+          # Only the matching rows go into the running configuration.
+          localIP=
+          members=
+          devices=
+          : > skipped
+          while read -r id ip peerIP name; do
+            [[ $id =~ ^[A-Z2-7]{7}(-[A-Z2-7]{7}){7}$ && $id != "$self" ]]
+            [[ -z $localIP || $localIP == "$ip" ]]
+            localIP=$ip
+            ${
+              if server then
+                ''
+                  name=''${name:-thinkpad}
+                  case "$name:$peerIP" in
+                    torrent:${pins.torrent}|thinkpad:${pins.thinkpad}) ;;
+                    *)
+                      echo "Skipping $name. Address pin changed, review pairing." >&2
+                      printf '%s\n' "$name" >> skipped
+                      continue
+                      ;;
+                  esac
+                  address=dynamic
+                ''
+              else
+                ''
+                  [[ $ip == "${pins.${host}}" && -z $members ]]
+                  name=homelab
+                  address="tcp4://$peerIP:${toString port}"
+                ''
+            }
+            members+="<device id=\"$id\"/>"
+            devices+="<device id=\"$id\" name=\"$name\"><address>$address</address><allowedNetwork>$peerIP/32</allowedNetwork></device>"
+          done < "$CREDENTIALS_DIRECTORY/peer"
+          if [[ -z $members ]]; then
+            echo "No usable Tower pairing. Check the peer addresses." >&2
+            exit 1
+          fi
           if ! ${pkgs.iproute2}/bin/ip -4 -o addr show dev tailscale0 | grep -F " inet $localIP/" >/dev/null; then
             echo "Waiting for the paired Tailscale address on tailscale0" >&2
             exit 1
           fi
-          self=$(${program} device-id --home="$PWD")
-          test "$self" != "$id"
           apiKey=$(head -c 32 /dev/urandom | base64)
           cat > config.new <<EOF
           <configuration version="52">
             <folder id="fleet-status" path="${share}" type="sendreceive"
                     ignorePerms="true" fsWatcherDelayS="2" rescanIntervalS="300">
               <device id="$self"/>
-              <device id="$id"/>
+              $members
             </folder>
             <device id="$self"/>
-            <device id="$id" name="${peer}">
-              <address>${if server then "dynamic" else "tcp4://$peerIP:${toString port}"}</address>
-              <allowedNetwork>$peerIP/32</allowedNetwork>
-            </device>
+            $devices
             <gui enabled="true">
               <address>${identity}/api.sock</address>
               <apikey>$apiKey</apikey>
@@ -350,9 +389,10 @@ let
     };
 in
 {
-  flake.modules.nixos.tower-thinkpad = common false;
+  flake.modules.nixos.tower-thinkpad = common "thinkpad";
+  flake.modules.nixos.tower-torrent = common "torrent";
   flake.modules.nixos.tower-homelab = {
-    imports = [ (common true) ];
+    imports = [ (common "homelab") ];
     myZrepl.local.datasets = [ archiveDataset ];
     myHealthAlerts.backupStaleness."zbackup/backup/homelab/${archiveDataset}" = 6;
     myBackupRestoreTest.zbackup.targets."zbackup/backup/homelab/${archiveDataset}".expectedContent =

@@ -6,8 +6,8 @@ state = "/nix/var/tower"
 target = "zbackup/backup/homelab/zdata/tower-projects"
 
 
-def desktop(cmd):
-    return pc.succeed(f"su -s /bin/sh {owner} -c " + shlex.quote(f"set -e; cd {folder}; {cmd}"))
+def desktop(cmd, vm=pc):
+    return vm.succeed(f"su -s /bin/sh {owner} -c " + shlex.quote(f"set -e; cd {folder}; {cmd}"))
 
 
 def agent(vm, name, cmd, blocked=False):
@@ -46,12 +46,15 @@ def report(vm):
     print(vm.succeed("journalctl -b -u tower-storage -u tower-identity -u tower-sync --no-pager | tail -50"))
 
 
-for vm in (archive, pc):
+for vm in (archive, pc, torrent):
     vm.wait_for_unit("multi-user.target")
     vm.wait_for_unit("pools.service")
     vm.succeed("mkdir -p /storage /home/owner-private; touch /storage/neighbor /home/owner-private/marker")
+# The desktop agent already has different access to the vault and storage.
+torrent.succeed("chmod 700 /home/owner-private /storage")
+torrent.wait_until_succeeds("test -f /home/agent/work/probe-ok", timeout=25)
 archive.succeed("/run/current-system/specialisation/activate/bin/switch-to-configuration test 2>&1")
-for vm in (archive, pc):
+for vm in (archive, pc, torrent):
     report(vm)
     vm.wait_for_unit("tower-identity.service", timeout=25)
     vm.fail("systemctl is-active tower-sync")
@@ -64,13 +67,53 @@ for vm in (archive, pc):
 
 first = archive.succeed("tower-project id").strip()
 second = pc.succeed("tower-project id").strip()
-assert first and second and first != second
+third = torrent.succeed("tower-project id").strip()
+assert first and second and third and len({first, second, third}) == 3
 pc.succeed("touch /run/wrong-tag")
 pc.fail(f"tower-project pair {first}")
 pc.succeed("rm /run/wrong-tag")
 archive.succeed("install -m 0640 -o tower-sync -g tower-sync /etc/hostname /tower/Projects/other")
 agent(archive, "publish", "echo dated-report > report.md; echo start > note.md")
 desktop(f"test ! -e report.md; test ! -r {state}/sync/config.xml")
+# Start with just the desktop. Neither a missing laptop nor an unapproved
+# name, tag or address may weaken the peer selection.
+archive.fail(f"tower-project pair other {third}")
+archive.fail(f"tower-project pair torrent {first}")
+for problem in ("wrong-tag", "wrong-pin"):
+    archive.succeed(f"touch /run/{problem}")
+    archive.fail(f"tower-project pair torrent {third}")
+    archive.succeed(f"rm /run/{problem}")
+    torrent.succeed(f"touch /run/{problem}")
+    torrent.fail(f"tower-project pair {first}")
+    torrent.succeed(f"rm /run/{problem}")
+archive.succeed(f"tower-project pair torrent {third}")
+torrent.succeed(f"tower-project pair {first}")
+wait(torrent, "grep -qx dated-report report.md")
+archive.wait_until_succeeds("tower-project status torrent", timeout=40)
+archive.fail("tower-project status thinkpad")
+archive.fail(f"tower-project pair thinkpad {third}")
+archive.fail(f"tower-project pair torrent {second}")
+torrent.fail("ss -lnt |grep ':22000 '")
+torrent.succeed("systemctl stop tower-sync")
+agent(torrent, "pickup", f"grep -qx dated-report report.md; command -v nc; "
+      f"if nc -w 2 -z {archive_ip} 22000; then exit 1; fi; echo ready > worker.md")
+desktop("grep -qx dated-report report.md; echo owner >> worker.md", torrent)
+archive.succeed(f"test ! -e {folder}/worker.md")
+torrent.succeed("systemctl start tower-sync")
+wait(archive, "grep -qx ready worker.md && grep -qx owner worker.md")
+desktop("test ! -e worker.md")
+torrent.succeed("tower-project deny-agent")
+agent(torrent, "denied", "! tower-project status", blocked=True)
+desktop("echo still-here > desk.md", torrent)
+wait(archive, "grep -qx still-here desk.md")
+torrent.succeed("tower-project allow-agent")
+agent(torrent, "returned", "grep -qx still-here desk.md")
+# Exercise the old single-row pairing before adding the desktop again.
+archive.succeed("tower-project unpair torrent")
+torrent.succeed("tower-project unpair")
+archive.fail("systemctl is-active tower-sync")
+print("PASS Torrent first, offline desktop and agent edits, pins, revocation and no laptop dependency")
+
 archive.succeed(f"ip addr del {archive_ip}/10 dev tailscale0")
 archive.succeed(f"tower-project pair {second}")
 archive.wait_until_succeeds("journalctl -u tower-sync | grep -F 'Waiting for the paired'", timeout=20)
@@ -91,9 +134,48 @@ archive.succeed("tower-project edit id -u | grep -v '^0$'")
 wait(pc, "grep -qx homelab from-owner.md")
 print("PASS explicit pairing, agent status and unprivileged owner editing")
 
+archive.succeed(f"head -1 {state}/peer > /run/original-peer")
+archive.succeed(f"tower-project pair torrent {third}")
+archive.succeed(f"head -1 {state}/peer | cmp - /run/original-peer")
+torrent.succeed(f"tower-project pair {first}")
+for vm in (archive, torrent, pc):
+    vm.wait_until_succeeds("tower-project status", timeout=95)
+    print(vm.succeed("tower-project status"))
+archive.succeed("tower-project status | jq -e '.peers | keys == [\"thinkpad\",\"torrent\"]'")
+for vm in (torrent, pc):
+    vm.succeed("tower-project status | jq -e '.peers | keys == [\"homelab\"]'")
+archive.fail("tower-project unpair other")
+torrent.fail("tower-project unpair thinkpad")
+archive.fail("tower-project status other")
+agent(archive, "target", "tower-project status torrent; ! tower-project status unknown")
+desktop("echo forwarded > via-homelab.md", torrent)
+wait(pc, "grep -qx forwarded via-homelab.md")
+print("PASS previous ThinkPad pairing preserved and Torrent forwarded through Homelab")
+
+# The archive fixture boots its base system, just as in the first switch.
+peers = archive.succeed(f"cat {state}/peer")
+torrent.succeed("rm /home/agent/work/probe-ok")
+for vm in (torrent, archive):
+    vm.shutdown()
+    vm.start()
+for vm in (torrent, archive):
+    vm.wait_for_unit("multi-user.target")
+    vm.wait_for_unit("pools.service")
+archive.succeed("/run/current-system/specialisation/activate/bin/switch-to-configuration test 2>&1")
+for vm in (torrent, archive):
+    vm.wait_for_unit("tower-identity.service", timeout=35)
+assert first == archive.succeed("tower-project id").strip()
+assert third == torrent.succeed("tower-project id").strip()
+assert peers == archive.succeed(f"cat {state}/peer")
+torrent.wait_until_succeeds("test -f /home/agent/work/probe-ok", timeout=25)
+archive.wait_until_succeeds("tower-project status", timeout=95)
+agent(torrent, "rebooted", "echo survived > reboot.md")
+wait(pc, "grep -qx survived reboot.md")
+print("PASS archive and desktop reboot, both pairings, identities and desktop agent access")
+
 # Only the listener on the archive's tailnet IP; no GUI TCP port, public
 # discovery, relay or QUIC. A tailnet-capable service doesn't give agents a route.
-for vm in (archive, pc):
+for vm in (archive, pc, torrent):
     vm.succeed("iptables -C OUTPUT ! -o tailscale0 -m owner --uid-owner tower-sync -j REJECT")
     vm.fail("ss -lnut |grep -E ':(8384|21027) '")
     vm.fail(
@@ -123,6 +205,19 @@ print("PASS agent withdrawal while owner editing and sync continued")
 pc.succeed("test ! -e /tower/Projects/other")
 pc.succeed("systemctl stop tower-sync.service")
 failed_status(archive, "disconnected")
+wait(torrent, "grep -qx available owner.md")
+desktop("echo while-asleep > desk-only.md", torrent)
+wait(archive, "grep -qx while-asleep desk-only.md")
+archive.wait_until_succeeds("tower-project status torrent", timeout=30)
+archive.fail("tower-project status thinkpad")
+archive.fail("tower-project status")
+archive.succeed("tower-project unpair thinkpad")
+archive.wait_until_succeeds("tower-project status torrent", timeout=90)
+archive.fail("tower-project status thinkpad")
+archive.succeed(f"tower-project pair thinkpad {second}")
+archive.wait_until_succeeds("tower-project status torrent", timeout=90)
+archive.fail("tower-project status thinkpad")
+print("PASS delivery to Torrent with sleeping, removed and re-added ThinkPad")
 # A lost API and clients closing early must not leave failed units for
 # the fleet health checker or disable future queries.
 pc.succeed(
@@ -155,13 +250,41 @@ pc.start()
 pc.wait_for_unit("multi-user.target")
 pc.wait_for_unit("tower-identity.service", timeout=35)
 assert second == pc.succeed("tower-project id").strip()
-for vm in (archive, pc):
+# More than one replica may preserve a conflict. Require both contents
+# on all three machines, independent of the number of conflict copies.
+for vm in (archive, pc, torrent):
     wait(
         vm,
         "grep -qx returning field.md && grep -qx elsewhere remote.md && "
-        "test -e note.sync-conflict-*.md && grep -qx owner note*.md && grep -qx other note*.md",
+        "grep -qxE 'owner|other' note.sync-conflict-*.md && grep -qx owner note*.md && grep -qx other note*.md",
     )
 agent(archive, "resume", "grep -qx returning field.md")
+wait(pc, "grep -qx while-asleep desk-only.md")
+# A pin change on one row must not disable or remove the other.
+archive.succeed(f"sed -i 's/ [0-9.]* torrent$/ 100.64.1.22 torrent/' {state}/peer")
+archive.succeed("systemctl restart tower-sync")
+archive.wait_until_succeeds("tower-project status thinkpad", timeout=90)
+failed_status(archive, "address changed")
+archive.fail("tower-project status torrent")
+failed_status(torrent, "disconnected")
+desktop("echo working > pin.md")
+wait(archive, "grep -qx working pin.md")
+archive.succeed("systemctl stop tower-sync")
+archive.succeed("tower-project unpair torrent")
+archive.fail("systemctl is-active tower-sync")
+assert archive.succeed(f"cat {state}/peer") == peers.splitlines(keepends=True)[0]
+archive.succeed("systemctl start tower-sync")
+archive.wait_until_succeeds("tower-project status thinkpad", timeout=90)
+print("PASS stale pin isolated, withdrawal by name preserved the pause and original pairing")
+archive.fail("tower-project status torrent")
+failed_status(torrent, "disconnected")
+desktop("echo unpaired > unpaired.md", torrent)
+desktop("echo stays > stays.md")
+wait(archive, "grep -qx stays stays.md")
+wait(torrent, "test ! -e stays.md")
+wait(archive, "test ! -e unpaired.md")
+torrent.succeed("tower-project unpair")
+print("PASS removal of Torrent left the laptop working and desktop files intact")
 print("PASS laptop reboot, both offline edits, conflict and fresh agent pickup")
 
 # An application can save a private inode into the folder. Report the error
@@ -306,10 +429,10 @@ pc.succeed("tower-project allow-agent")
 agent(pc, "reopened", "grep -qx unsent offline.md")
 print("PASS loss, remount, data, identity and revocation persistence")
 
-# Simulate losing the archive volume. Keep the old data and both indexes
-# out of the new pair. The older restore must not erase the laptop edit.
+# Retire all three indexes and identities before introducing an older
+# Homelab volume. Both PCs have edits missing from the backup.
 drill("dataset", "--to zdata/recovered")
-for vm in (archive, pc):
+for vm in (archive, pc, torrent):
     vm.succeed("systemctl stop tower-identity tower-status.socket tower-storage")
     vm.succeed(f"""
         set -eu
@@ -328,15 +451,21 @@ archive.succeed("""
         sync=standard exec=off devices=off setuid=off zdata/recovered
     zfs rename zdata/recovered zdata/tower-projects
 """)
-for vm in (archive, pc):
+for vm in (archive, pc, torrent):
     vm.succeed("systemctl start tower-identity tower-status.socket")
     vm.fail("systemctl is-active tower-sync")
 new_first = archive.succeed("tower-project id").strip()
 new_second = pc.succeed("tower-project id").strip()
-assert new_first != first and new_second != second
+new_third = torrent.succeed("tower-project id").strip()
+assert new_first != first and new_second != second and new_third != third
 archive.succeed(f"tower-project edit sha256sum walkthrough.html | grep -q ^{digest}")
 archive.succeed(f"tower-project pair {new_second}")
 pc.succeed(f"tower-project pair {new_first}")
 wait(archive, "grep -qx unsent offline.md")
 wait(pc, f"sha256sum walkthrough.html | grep -q ^{digest}")
+archive.succeed(f"tower-project pair torrent {new_third}")
+torrent.succeed(f"tower-project pair {new_first}")
+wait(archive, "grep -qx unpaired unpaired.md")
+wait(pc, "grep -qx unpaired unpaired.md")
+wait(torrent, "grep -qx unsent offline.md")
 print("PASS separate whole-volume recovery and clean re-pair preserved newer offline work")
