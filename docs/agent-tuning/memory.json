@@ -272,6 +272,20 @@
           "observed": null,
           "by_family": null,
           "status": "proposed"
+        },
+        {
+          "date": "2026-12-30",
+          "commit": "docs(agents): prove finished guest services from clean state",
+          "files": [
+            "modules/nixos/agent-user-AGENTS.md",
+            "docs/procedures/agent-vm.md"
+          ],
+          "what": "Keep development guests resumable and use the project maturity ladder. Reproduce a finished guest service from its commit and explicit inputs on new disks.",
+          "why": "A working experiment can depend on unrecorded edits. Even OS replacement reattaches the old data disk and may hide a missing input.",
+          "predicted": "For the first three guest services reported as finished, all three reports link a revision, inputs and a working result in a fresh guest without the owner asking for a rebuild.",
+          "observed": null,
+          "by_family": null,
+          "status": "proposed"
         }
       ]
     }

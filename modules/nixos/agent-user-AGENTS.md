@@ -29,6 +29,12 @@ Start offline unless the assignment calls for the agent's network access.
 Check capacity and existing state first. See `docs/procedures/agent-vm.md`
 in the nixOS repo.
 
+For project maturity use M0 Concept, M1 Experimental, M2 Usable,
+M3 Finished (reproducible and maintainable) and M4 Proven in use.
+Keep development VMs resumable. Before calling a guest service finished,
+show that a fresh guest from its commit and only the intended data does
+the job. Record the revision, inputs and result in the project.
+
 ## Shared project
 
 Use `/tower/Projects/fleet-status/` for general fleet-status results and

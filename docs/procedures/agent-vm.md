@@ -86,6 +86,63 @@ When the paths already match, it goes back one profile generation.
 It leaves files, databases and Git as they are. Reconcile the project
 before the next deploy.
 
+## When a service is finished
+
+Ordinary restarts keep both disks. Experiment freely in the development
+guest. A service that still needs its hand edits can be **M2 Usable**.
+Before calling it **M3 Finished**, commit the setup, lock file, data
+requirements and recovery steps. Prove the result in a separate guest.
+Reinstalling the development guest would still reuse its entire `/srv`.
+
+For the example above, commit the working version in `vm-pilot`. Check
+capacity first. If a second guest would crowd the original, wait or use
+another authorized machine with the reviewed project. Check that
+`git rev-parse HEAD` in both projects matches the intended commit. Git
+history and data stay local unless you explicitly transfer them.
+
+```bash
+(
+  set -eu
+  src="$HOME/work/repos/vm-pilot"
+  rev=$(git -C "$src" rev-parse --verify 'HEAD^{commit}')
+  name="trial-$(cut -c1-12 /proc/sys/kernel/random/uuid)"
+  dst="$HOME/work/repos/vm-$name"
+  state="$HOME/.local/state/agent-vm/$name"
+  echo "Checking $rev in $name"
+  test ! -e "$state" && test ! -L "$state" || exit 1
+  test ! -e "$dst" && test ! -L "$dst" || exit 1
+  git clone --no-local --no-checkout "$src" "$dst"
+  git -C "$dst" switch --detach "$rev"
+  agent-vm install "$name"
+  stop_trial() {
+    if systemctl is-active --quiet "agent-task@vm-$name.service"; then
+      agent-vm stop "$name" || agent-task stop "vm-$name"
+    fi
+  }
+  trap stop_trial EXIT
+  agent-vm start "$name"
+  reply=$(agent-vm ssh "$name" 'curl -fsS --retry 20 --retry-delay 1 \
+    --retry-connrefused --max-time 3 --retry-max-time 30 http://localhost/version')
+  test "$reply" = hello
+)
+```
+
+The fallback can cut power to the disposable guest if SSH fails. Keep a
+bounded readiness wait when adapting the check. For a stateful service,
+restore only the documented inputs into the fresh data disk. Use a safe
+copy or synthetic example and check its contents through the application.
+Keep the original disks untouched.
+
+Record the revision, inputs, result and any untested limits in the
+project. The host's Nix cache can mask unavailable sources. If the check
+fails, diagnose why and retry from clean state. After shutdown, retire
+the disposable guest's checkout and state once you have confirmed their
+identity and no longer need them. Keep the development guest available
+for comparison.
+
+**M4 Proven** takes a track record under real conditions. For a backup
+service, include a successful restore and verification of the contents.
+
 ## Control and recovery
 
 QEMU runs as `agent`. The guest gets two virtual disks, a fresh SSH public
