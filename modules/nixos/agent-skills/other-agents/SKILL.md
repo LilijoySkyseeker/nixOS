@@ -9,6 +9,11 @@ description: How to start another agent (a subagent of any family) through Paseo
 subagent, so the owner sees it in Paseo; use `codex` for the other family.
 The defaults are right; don't add flags. Subagents report back by themselves: when a child's turn ends, errors or needs permission, its last reply reaches you as a message, so never poll; only add `--no-wait`, to carry on meanwhile.
 
+**Across machines.** When using `tower-ssh`, the remote Paseo daemon
+does not notify this conversation automatically. Use `paseo run --no-notify
+--json`, then retrieve its actual reply as described in the nixOS repo's
+`docs/procedures/tower-ssh.md`. The local defaults above still apply here.
+
 **Briefs.** Say what it's for (the goal, one level above the task itself),
 what's in, what's out and when it's done.
 

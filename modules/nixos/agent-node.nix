@@ -84,12 +84,6 @@ in
       # No user manager outside the bounded service slice, even if logind
       # would let this account enable lingering.
       systemd.services."user@${toString agentNodeUid}".enable = false;
-      security.polkit.extraConfig = ''
-        polkit.addRule(function(action, subject) {
-          if (subject.user == "agent" && action.id == "org.freedesktop.login1.set-self-linger")
-            return polkit.Result.NO;
-        });
-      '';
 
       # A live switch can run the system tmpfiles pass before the new
       # persistent bind mount is in place. Populate the visible tree too.

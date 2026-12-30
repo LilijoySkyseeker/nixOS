@@ -27,6 +27,7 @@ in
         nixosModules.agent-project-client
         nixosModules.agent-node
         nixosModules.tower-thinkpad
+        nixosModules.tower-ssh-thinkpad
         towerDesktop
         nixosModules."profile-pc"
         nixosModules."pull-deploy"
@@ -57,6 +58,7 @@ in
         nixosModules."nfs-homelab-mounts"
         nixosModules."agent-user"
         nixosModules.tower-torrent
+        nixosModules.tower-ssh-torrent
         towerDesktop
         nixosModules."radio-planner"
         nixosModules."book-catalog"
@@ -100,6 +102,7 @@ in
         ../../hosts/homelab/configuration.nix
         nixosModules.agent-project-server
         nixosModules.tower-homelab
+        nixosModules.tower-ssh-homelab
         nixosModules.agent-node
         nixosModules."profile-server"
         nixosModules."pull-deploy"
