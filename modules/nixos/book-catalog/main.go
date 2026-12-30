@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-var media = regexp.MustCompile("^[0-9a-f]{64}[.](epub|mp3|m4b)$")
+var media = regexp.MustCompile("^[0-9a-f]{64}[.](epub|mp3|m4b|jpg)$")
 
 func contentType(name string) string {
 	switch name {
@@ -33,6 +33,8 @@ func contentType(name string) string {
 		return "audio/mpeg"
 	case ".m4b":
 		return "audio/mp4"
+	case ".jpg":
+		return "image/jpeg"
 	}
 	return ""
 }
@@ -48,6 +50,27 @@ func openFile(name string) (*os.File, os.FileInfo) {
 	if err != nil || !info.Mode().IsRegular() || info.Size() == 0 {
 		f.Close()
 		return nil, nil
+	}
+	return f, info
+}
+
+// Older generations can show embedded thumbnails but cannot serve JPEGs.
+// A linked companion must be strictly newer than its fallback feed.
+// Both use the same public URL. The companion has no route of its own.
+func openPublished(name string) (*os.File, os.FileInfo) {
+	f, info := openFile(name)
+	if f == nil {
+		return nil, nil
+	}
+	switch name {
+	case "books.xml", "read-along.xml", "audiobooks.xml":
+		if art, details := openFile("covers-" + name); art != nil {
+			if details.ModTime().After(info.ModTime()) {
+				f.Close()
+				return art, details
+			}
+			art.Close()
+		}
 	}
 	return f, info
 }
@@ -74,7 +97,8 @@ func serve(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if media.MatchString(name) {
+	isMedia := media.MatchString(name)
+	if isMedia {
 		select {
 		case transfers <- struct{}{}:
 			defer func() { <-transfers }()
@@ -84,18 +108,22 @@ func serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	f, info := openFile(name)
+	f, info := openPublished(name)
 	if f == nil {
 		http.NotFound(w, r)
 		return
 	}
 	defer f.Close()
 	w.Header().Set("Content-Type", kind)
-	if media.MatchString(name) {
+	// Feed URLs can switch back to an older file during rollback. A date
+	// validator alone cannot tell which version the client has.
+	var modified time.Time
+	if isMedia {
 		// The publisher names immutable media by the SHA-256 of the file.
 		w.Header().Set("ETag", "\""+name+"\"")
+		modified = info.ModTime()
 	}
-	http.ServeContent(w, r, name, info.ModTime(), f)
+	http.ServeContent(w, r, name, modified, f)
 }
 
 func main() {
