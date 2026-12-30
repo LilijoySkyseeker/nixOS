@@ -1,8 +1,9 @@
-# Shared Unix account and task broker. Only Torrent has the vault and devices.
+# Shared Unix account and task broker. Only Torrent has the vault and GPU.
 { config, ... }:
 let
   tools = config.flake.pkgsUnstable;
   agentNodeUid = config.flake.vars.agentNodeUid;
+  agentVm = import ../../files/agent-vm tools;
   mkUser =
     secondary:
     {
@@ -110,6 +111,14 @@ let
           pkgs.util-linux # flock
         ];
         text = builtins.readFile ./agent-tools/agent-task.sh;
+      };
+      agentTaskStop = pkgs.writeShellApplication {
+        name = "agent-task-stop";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.socat
+        ];
+        text = builtins.readFile ../../files/agent-vm/stop-task.sh;
       };
       # the unit's entry point: logs from inside, as agent, so systemd (root)
       # never opens a path the agent controls
@@ -381,6 +390,7 @@ let
         uid = lib.mkIf secondary agentNodeUid;
         packages = [
           agentTask
+          agentVm
         ]
         ++ (
           if secondary then
@@ -593,12 +603,22 @@ let
           restartIfChanged = false;
           # a finished task's unit unloads; its log keeps the exit code
           unitConfig.CollectMode = "inactive-or-failed";
-          serviceConfig = agentSandbox // {
-            Type = "exec";
-            Restart = "no";
-            ExecStart = "${agentTaskRun} %i";
-            ExecStopPost = "${agentTaskDone} %i";
-          };
+          # The secondary seats can launch arbitrary agent tasks. Grant KVM
+          # to this unit only, leaving Paseo and SSH without the device.
+          serviceConfig =
+            agentSandbox
+            // lib.optionalAttrs secondary {
+              BindPaths = agentSandbox.BindPaths ++ [ "-/dev/kvm" ];
+              DeviceAllow = [ "/dev/kvm rw" ];
+              SupplementaryGroups = [ "kvm" ];
+            }
+            // {
+              Type = "exec";
+              Restart = "no";
+              ExecStart = "${agentTaskRun} %i";
+              ExecStop = "${lib.getExe agentTaskStop} %i";
+              ExecStopPost = "${agentTaskDone} %i";
+            };
         };
 
         sockets.agent-task-broker = {
@@ -717,6 +737,7 @@ let
     };
 in
 {
+  perSystem = _: { packages.agent-vm = agentVm; };
   flake.modules.nixos.agent-user = mkUser false;
   flake.modules.nixos.agent-secondary-user = mkUser true;
 }

@@ -13,7 +13,7 @@
     },
     "evidence": "~/work/projects/agent-tuning/baseline-2026-11.md"
   },
-  "next_id": 8,
+  "next_id": 9,
   "aliases": {},
   "problems": [
     {
@@ -247,6 +247,28 @@
           "what": "Explain paired SSH commands, destination-specific permissions and tools, returning results and checking incomplete jobs before retrying.",
           "why": "Agents ask the owner to pass routine work to another machine. The existing notes describe the local limits without explaining the paired path.",
           "predicted": "In the first ten ordinary checks on reachable paired hosts, at least eight verified results return to the original conversation without the owner moving a command or result. No duplicate jobs after disconnects.",
+          "observed": null,
+          "by_family": null,
+          "status": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "P8",
+      "name": "changes to agent services require repeated host reviews and activation",
+      "opened": "2026-12-30",
+      "attempts": [
+        {
+          "date": "2026-12-30",
+          "commit": "feat(fleet): let agents administer their own NixOS guests",
+          "files": [
+            "modules/nixos/agent-secondary.md",
+            "modules/nixos/agent-torrent.md",
+            "modules/nixos/agent-user-AGENTS.md"
+          ],
+          "what": "Point agents on all three hosts to the same guest tool for projects needing root, while retaining agent-task for simple work.",
+          "why": "A project needing its own system service otherwise looks like a physical host change, even when it needs no new host access.",
+          "predicted": "With KVM available, at least four of the first five service changes confined to an existing guest are verified without owner relay, host changes or host PRs. Count requests for new access separately.",
           "observed": null,
           "by_family": null,
           "status": "proposed"

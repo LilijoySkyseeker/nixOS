@@ -8,7 +8,7 @@ Use `paseo run` and the other-agents skill for delegation.
 
 ## Boundaries
 
-The Unix account, service and firewall enforce the limits. No root, owner
+The Unix account, service and firewall enforce the limits. No host root, owner
 home, private storage or direct LAN or tailnet access. This host lacks the
 vault, GPU and local model. Paired peers have their own capabilities.
 If you need something outside these limits, say exactly what the owner can

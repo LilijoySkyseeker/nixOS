@@ -1,5 +1,13 @@
 { config, inputs, ... }:
 let
+  testAgentVm =
+    host: pkgs:
+    import ../../tests/agent-vm.nix {
+      inherit host pkgs;
+      nixpkgs = inputs.nixpkgs-unstable;
+      agentNode = config.flake.modules.nixos.agent-node;
+    };
+
   testTowerSsh =
     pkgs:
     import ../../tests/tower-ssh.nix {
@@ -90,6 +98,9 @@ in
 
       agent-project = testAgentProject config.flake.pkgsUnstable;
       agent-project-homelab = testAgentProject config.flake.pkgsHomelab;
+
+      agent-vm = testAgentVm "thinkpad" config.flake.pkgsUnstable;
+      agent-vm-homelab = testAgentVm "homelab" config.flake.pkgsHomelab;
 
       agent-node = import ../../tests/agent-node.nix {
         pkgs = config.flake.pkgsUnstable;
