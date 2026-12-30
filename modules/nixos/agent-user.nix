@@ -524,12 +524,9 @@ let
               f=/home/agent/.claude/settings.json
               mkdir -p /home/agent/.claude
               [ -s "$f" ] || echo '{}' > "$f"
-              # the merge only adds keys: to take out a key managed stopped
-              # setting, filter it here before the merge
-              ${pkgs.jq}/bin/jq -s '
-                .[0]
-                | . * $managed[0]
-              ' "$f" --slurpfile managed ${managed} > "$f.tmp"
+              # /model can persist a release here. Leave the agent account's
+              # default to Claude whenever this unit runs, as for Codex below.
+              ${pkgs.jq}/bin/jq -s '(.[0] | del(.model)) * .[1]' "$f" ${managed} > "$f.tmp"
               mv "$f.tmp" "$f"
             '';
         };
@@ -552,9 +549,6 @@ let
                   # the Unix user and its units are the boundary
                   sandbox_mode = "danger-full-access";
                   approval_policy = "never";
-                  # Codex is the cross-family reviewer: Sol for the Plus quota,
-                  # high because correctness comes first
-                  model = "gpt-6.1-sol";
                   model_reasoning_effort = "high";
                   # notes go in AGENTS.local.md, where every agent reads them
                   features.memories = false;
@@ -570,7 +564,9 @@ let
               else
                 echo '{}' > "$cur"
               fi
-              ${pkgs.jq}/bin/jq -s '.[0] * .[1]' "$cur" ${managed} \
+              # Clear the managed top-level pin on upgrades too. Paseo can
+              # then use Codex's current default. Named profiles stay intact.
+              ${pkgs.jq}/bin/jq -s '(.[0] | del(.model)) * .[1]' "$cur" ${managed} \
                 | ${pkgs.remarshal}/bin/json2toml > "$f.tmp"
               rm -f "$cur"
               chmod 600 "$f.tmp"

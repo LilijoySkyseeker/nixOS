@@ -7,6 +7,20 @@ with Torrent when paired. Agent homes stay separate. Neither node grants
 access to the desktop vault or host administration. The ThinkPad needs to
 be awake. Homelab and Torrent share power.
 
+## Model defaults
+
+On Torrent, Homelab and the ThinkPad, leave the model unset in Paseo
+to use the installed provider's default. Codex keeps high effort.
+Pick a specific model or effort in the session when you want an override.
+
+The `claude-agent-settings` and `codex-agent-config` services clear the
+top-level `model` in the agent account's CLI settings when they run,
+including on boot and when a switch changes their units. A model saved
+later in a CLI can persist through an unrelated switch. To return to
+provider defaults sooner, restart the relevant settings service as root.
+Named Codex profiles, explicit session choices and the local Pi model
+stay intact.
+
 ## Enable a node
 
 After the reviewed generation is active, check that the host has room for

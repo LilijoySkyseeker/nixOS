@@ -344,25 +344,41 @@ pkgs.testers.runNixOSTest {
         assert out.startswith("Plan usage") and "20% of 475k" in out, f"usage line: {out!r}"
         out = machine.succeed(f"{usage} < /tmp/ev.json").strip()
         assert out == "", f"answered for root: {out!r}"
-        # a CLI-owned key survives the merge
-        # as_agent() single-quotes its command, so write the CLI key as root
-        machine.succeed("""jq '.theme = "dark"' /home/agent/.claude/settings.json > /tmp/s && install -o agent -g agent -m 600 /tmp/s /home/agent/.claude/settings.json""")
-        machine.succeed("systemctl restart claude-agent-settings")
-        cfg = machine.succeed("cat /home/agent/.claude/settings.json")
-        assert '"theme": "dark"' in cfg and '"disableClaudeAiConnectors": true' in cfg, f"merge clobbered: {cfg!r}"
+        # Clear a saved /model selection when this unit runs. Other CLI keys survive.
+        import json
+
+        path = "/home/agent/.claude/settings.json"
+        settings = json.loads(cfg)
+        assert "model" not in settings, settings
+        machine.succeed(f"""jq '.theme = "dark" | .model = "old-model"' {path} > /tmp/s && install -o agent -g agent -m 600 /tmp/s {path}""")
+        for _ in range(2):
+            machine.succeed("systemctl restart claude-agent-settings")
+            restored = json.loads(machine.succeed(f"cat {path}"))
+            assert restored == settings | {"theme": "dark"}, restored
 
     with subtest("codex config"):
+        import tomllib
+
         machine.wait_for_unit("codex-agent-config.service")
-        cfg = machine.succeed("cat /home/agent/.codex/config.toml")
-        for line in ['sandbox_mode = "danger-full-access"', 'approval_policy = "never"', "memories = false"]:
-            assert line in cfg, f"missing {line!r}: {cfg!r}"
-        # a CLI-owned key survives the merge
-        machine.succeed("""printf 'model = "m"\\n' >> /home/agent/.codex/config.toml""")
-        machine.succeed("systemctl restart codex-agent-config")
-        cfg = machine.succeed("cat /home/agent/.codex/config.toml")
-        assert 'model = "m"' in cfg and "danger-full-access" in cfg, f"merge clobbered: {cfg!r}"
-        mode = machine.succeed("stat -c %a /home/agent/.codex/config.toml").strip()
-        assert mode == "600", f"config.toml mode {mode}"
+        path = "/home/agent/.codex/config.toml"
+        fresh = tomllib.loads(machine.succeed(f"cat {path}"))
+        assert "model" not in fresh, fresh
+        assert fresh["model_reasoning_effort"] == "high", fresh
+        assert fresh["sandbox_mode"] == "danger-full-access", fresh
+        assert fresh["approval_policy"] == "never", fresh
+        assert fresh["features"]["memories"] is False, fresh
+
+        # Reproduce a previous activation with a fleet pin and a separate CLI profile.
+        machine.succeed(f"""cat > {path} <<'TOML'
+    model = "gpt-6.1-sol"
+    [profiles.quick]
+    model = "custom-model"
+    TOML""")
+        for _ in range(2):
+            machine.succeed("systemctl restart codex-agent-config")
+            merged = tomllib.loads(machine.succeed(f"cat {path}"))
+            assert merged == fresh | {"profiles": {"quick": {"model": "custom-model"}}}, merged
+            assert machine.succeed(f"stat -c %a {path}").strip() == "600"
 
     with subtest("git identity is declared"):
         name = machine.succeed(as_agent("git config user.name")).strip()
