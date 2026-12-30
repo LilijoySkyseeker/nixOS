@@ -2,6 +2,7 @@
   lib,
   llama-cpp-vulkan,
   fetchFromGitHub,
+  shaderc,
 }:
 
 # TODO: drop when nixpkgs includes Qwen4, PR33772 and verified media rewind handling.
@@ -26,7 +27,13 @@ llama-cpp-vulkan.overrideAttrs (old: {
   # The inference API does not need the separately built browser assets.
   npmDeps = null;
   preConfigure = "";
-  nativeBuildInputs = builtins.filter (x: lib.getName x != "npm-config-hook") old.nativeBuildInputs;
+  # This pinned source compiles its shaders with a system glslc; nixpkgs'
+  # newer llama.cpp builds shaderc from source and dropped it from the inputs.
+  nativeBuildInputs =
+    builtins.filter (x: lib.getName x != "npm-config-hook") old.nativeBuildInputs
+    ++ [
+      shaderc
+    ];
   cmakeFlags =
     map (
       flag:
