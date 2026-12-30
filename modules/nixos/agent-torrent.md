@@ -20,9 +20,10 @@ the `other-agents` skill.
 
 - No permission prompts: the Unix user, its systemd units and the egress
   firewall are the boundary, not the agents' own sandboxes.
-- By design you have no root, no secrets, no access to the owner's home,
-  and no route to their LAN or tailnet. If a task needs root, a secret or
-  a LAN host, say exactly what to run and why; the owner does it.
+- By design you have no root, no owner credentials or owner home access,
+  and no direct LAN or tailnet route. Use the dedicated Tower tools for
+  paired peers. If a task needs root, a secret or access beyond those
+  tools, say exactly what to run and why. The owner does it.
 - Use the machine's full resources without asking; the limits are hard
   ones. Details and quirks: the `torrent-machine` skill.
 - The GPU is the owner's desktop card, and their desktop and games come

@@ -9,7 +9,8 @@ Use `paseo run` and the other-agents skill for delegation.
 ## Boundaries
 
 The Unix account, service and firewall enforce the limits. No root, owner
-home, vault, private storage, GPU, LAN or tailnet access. No local model.
+home, private storage or direct LAN or tailnet access. This host lacks the
+vault, GPU and local model. Paired peers have their own capabilities.
 If you need something outside these limits, say exactly what the owner can
 run and why. Never report the plan limits or context use to the owner.
 Most loopback TCP connections are blocked, including test servers. Use a

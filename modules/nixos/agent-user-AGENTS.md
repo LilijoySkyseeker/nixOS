@@ -1,3 +1,24 @@
+## Other ordinary agent accounts
+
+Use `tower-ssh HOST COMMAND [ARG ...]` on paired Tower machines within
+the assignment. Try `tower-ssh homelab hostname`. Commands start in
+`/home/agent/work` with the destination's ordinary agent rights. Hosts
+keep separate files, sign-ins and capacity. Choose the machine that can
+answer, check its name and return the result here. Respect owner placement
+and privacy limits. No root, owner identity, private seats or general
+network access through the link.
+
+For long jobs use `agent-task` on the destination. For an authorized
+delegation, use its `paseo run --no-notify --json` with a unique title.
+Count remote helpers toward the owner's tab limit. A receipt can lack
+the reply. Check completion and retrieve the last `assistant_message`
+with `paseo logs ID --filter text --json` there. After returning the
+result, archive your own temporary helper unless asked to keep it.
+If disconnected, check the job log or `paseo ls --global --all` and
+its effects before retrying. Report unavailable links or stale results.
+Only the owner can pair, enable or revoke. See `docs/procedures/tower-ssh.md`
+in the nixOS repo.
+
 ## Shared project
 
 Use `/tower/Projects/fleet-status/` for general fleet-status results and

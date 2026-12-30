@@ -3,9 +3,11 @@
 Use either machine from Paseo when Torrent is off. Each machine has its own
 work, provider sign-ins, sessions and Git checkouts. Only the paired
 [fleet-status result folder](tower-project.md) syncs automatically, including
-with Torrent when paired. Agent homes stay separate. Neither node grants
-access to the desktop vault or host administration. The ThinkPad needs to
-be awake. Homelab and Torrent share power.
+with Torrent when paired. Agent homes stay separate. Neither node mounts
+the desktop vault or grants host administration. With [paired agent
+SSH](tower-ssh.md), either can use the ordinary agent on Torrent, including
+its accessible vault folders and sign-ins. The ThinkPad needs to be awake.
+Homelab and Torrent share power.
 
 ## Model defaults
 
@@ -111,12 +113,17 @@ on the affected machine. Moving the password aside keeps Paseo disabled
 across reboots. Re-run the password command to enable it again.
 
 ```sh
+tower-ssh-admin off
 mv /var/lib/agent-paseo/password /var/lib/agent-paseo/password.disabled
 systemctl stop paseo.service agent-task-broker.socket
 systemctl stop 'agent-task@*.service' user@1919.service
 systemctl list-units 'agent-task@*' 'paseo*'
 tailscale serve status
 ```
+
+Check `tower-ssh-admin status`. For suspected compromise follow the
+[revocation steps on all paired hosts](tower-ssh.md#stop-revoke-and-recover).
+Access through SSH stays off until the owner enables it separately.
 
 If the broker was stopped, run `systemctl start agent-task-broker.socket`
 before launching further jobs. A new login or password does not revoke a

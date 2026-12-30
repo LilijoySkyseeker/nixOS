@@ -51,8 +51,9 @@ it once per clone (`direnv allow`, then `direnv exec . true`).
 over Tailscale only). A failed bare `ssh <host>` isn't proof of no
 access; retry as root. On `torrent` itself, run commands locally.
 `torrent` and `thinkpad` accept no interactive root SSH, and `thinkpad`
-may be offline. The `agent` user has no route to the LAN or tailnet at
-all.
+may be offline. The `agent` user has no direct LAN or tailnet route.
+For paired ordinary agents see `docs/procedures/tower-ssh.md`. The
+dedicated link never grants an owner or root login.
 
 ## Where to look
 

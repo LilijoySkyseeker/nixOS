@@ -403,7 +403,16 @@ let
         );
       };
 
-      # no inbound ssh
+      # Ordinary agents must not enable a persistent user manager
+      # outside the service sandbox, including on Torrent.
+      security.polkit.extraConfig = ''
+        polkit.addRule(function(action, subject) {
+          if (subject.user == "agent" && action.id == "org.freedesktop.login1.set-self-linger")
+            return polkit.Result.NO;
+        });
+      '';
+
+      # The normal login daemon always refuses agent, including on paired hosts.
       services.openssh.settings.DenyUsers = [ "agent" ];
 
       # Codex hooks from requirements.toml are managed: trusted by policy, so

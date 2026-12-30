@@ -1,5 +1,14 @@
 { config, inputs, ... }:
 let
+  testTowerSsh =
+    pkgs:
+    import ../../tests/tower-ssh.nix {
+      inherit pkgs;
+      desktopPkgs = config.flake.pkgsUnstable;
+      inherit (config.flake) vars;
+      modules = config.flake.modules.nixos;
+    };
+
   testTower =
     pkgs:
     import ../../tests/tower-project.nix {
@@ -72,6 +81,9 @@ in
         pkgs = config.flake.pkgsUnstable;
         dockerPublishGuardModule = config.flake.modules.nixos."docker-publish-guard";
       };
+
+      tower-ssh = testTowerSsh config.flake.pkgsUnstable;
+      tower-ssh-homelab = testTowerSsh config.flake.pkgsHomelab;
 
       tower-project = testTower config.flake.pkgsUnstable;
       tower-project-homelab = testTower config.flake.pkgsHomelab;
