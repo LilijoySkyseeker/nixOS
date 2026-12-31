@@ -268,6 +268,36 @@
 
   systemd.enableEmergencyMode = false;
 
+  # The 26.05 -> 26.11 move's maintenance state (projects/homelab-2611/RUNBOOK.md):
+  # the apps whose databases migrate, and every unattended job, are removed, so
+  # nothing starts them while the data is copied, reindexed or restored, even
+  # across a reboot when this is the boot default
+  # TODO: drop when homelab runs 26.11 with Immich 3 and the move's recovery copy is deleted
+  specialisation.maintenance.configuration = {
+    systemd.services =
+      lib.genAttrs
+        [
+          "immich-server"
+          "immich-machine-learning"
+          "jellyfin"
+        ]
+        (_: {
+          enable = lib.mkForce false;
+        });
+    systemd.timers =
+      lib.genAttrs
+        [
+          "pull-deploy"
+          "push-deploy-vps"
+          "restic-backups-backblazeWeekly"
+          "backup-restore-test-zbackup"
+          "website-deploy"
+        ]
+        (_: {
+          enable = lib.mkForce false;
+        });
+  };
+
   # accounts are only what this config declares; `passwd` or `useradd` here does not outlive a switch
   users.mutableUsers = false;
 
