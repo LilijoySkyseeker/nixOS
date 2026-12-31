@@ -452,8 +452,8 @@
   fileSystems."/nix/state".neededForBoot = true;
   fileSystems."/nix".neededForBoot = true;
   boot.initrd = {
+    # 26.11's initrd is always systemd's
     systemd = {
-      enable = true;
       services.rollback = {
         description = "Rollback root filesystem to a pristine state on boot";
         wantedBy = [ "initrd.target" ];
