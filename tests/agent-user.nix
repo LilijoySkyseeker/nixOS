@@ -356,6 +356,18 @@ pkgs.testers.runNixOSTest {
             restored = json.loads(machine.succeed(f"cat {path}"))
             assert restored == settings | {"theme": "dark"}, restored
 
+    with subtest("remove only the retired skill's old store links on upgrade"):
+        for skills, unit in [(".claude/skills", "claude-agent-settings"), (".agents/skills", "codex-agent-config")]:
+            path = f"/home/agent/{skills}/research-rigor"
+            machine.succeed(f"test ! -e {path} && test ! -L {path}")
+            # Use a real sibling link to reproduce a dangling link from a past generation.
+            sibling = machine.succeed(f"readlink /home/agent/{skills}/doghouse-review").strip()
+            machine.succeed(f"ln -s {sibling.rsplit('/', 1)[0]}/research-rigor {path}")
+            machine.succeed(f"systemctl restart {unit} && test ! -L {path}")
+            machine.succeed(as_agent(f"ln -s doghouse-review {path}"))
+            machine.succeed(f"systemctl restart {unit} && test $(readlink {path}) = doghouse-review")
+            machine.succeed(as_agent(f"unlink {path}"))
+
     with subtest("codex config"):
         import tomllib
 

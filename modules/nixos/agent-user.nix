@@ -58,6 +58,14 @@ let
         ../home-manager/claude-code/skills
         ./agent-skills
       ];
+      # L+ leaves old links behind. Run as agent and keep local replacements.
+      # TODO: drop when all three agent homes have migrated past research-rigor
+      retireResearchRigor = harness: ''
+        link=/home/agent/${harness.skills}/research-rigor
+        if [[ $(readlink "$link") =~ ^/nix/store/[a-z0-9]{32}-skills/research-rigor$ ]]; then
+          unlink "$link"
+        fi
+      '';
       # web-fetch: pages and feeds past bot walls (curl, curl-impersonate,
       # then real Chromium through nodriver in a virtual display)
       fetchPython = pkgs.python3.withPackages (ps: [
@@ -467,6 +475,7 @@ let
         services.claude-agent-settings = {
           description = "Merge repo-owned keys into the agent's Claude settings";
           wantedBy = [ "multi-user.target" ];
+          preStart = retireResearchRigor harnesses.claude;
           serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
@@ -554,6 +563,7 @@ let
         services.codex-agent-config = {
           description = "Merge repo-owned keys into the agent's Codex config";
           wantedBy = [ "multi-user.target" ];
+          preStart = retireResearchRigor harnesses.codex;
           serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;

@@ -24,7 +24,7 @@ Infer it from what they give you; ask only if it's unclear.
 
 - **Restate the other person's position** in a form they would accept. If you can't, because they're ambiguous, the first note is to find out what they mean.
 - **Find the crux and its type.** Factual disagreements can be checked. Definitional ones dissolve once named. Value disagreements aren't settled by facts, and people bend their factual beliefs to fit their moral verdicts, so a won fact rarely flips a moral conclusion. Say which type each point of contention is.
-- **Check the facts both sides rely on.** Search and open the sources. Mark what you verified (with links), what's from memory, and how confident you are. Never hand over a citation you haven't opened: the user will post it under their own name, and a bad source costs them more than no source. If a research-rigor skill is available, follow it.
+- **Check the facts both sides rely on.** Search and open the sources. Mark what you verified (with links), what's from memory, and how confident you are. Never hand over a citation you haven't opened: the user will post it under their own name, and a bad source costs them more than no source.
 - **Judge the user's position hard, and lead with it.** Assistants drift toward agreeing with whoever they're helping, so push against that on purpose. Say where the user is wrong, overreaching, overconfident, or where the other side has the better point. If the other side is right, say so plainly and recommend conceding or updating. By the user's first priority, that's a win.
 
 ## Then: what would actually move them
