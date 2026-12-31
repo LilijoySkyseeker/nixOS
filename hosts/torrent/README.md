@@ -9,6 +9,10 @@ The agent's `~/work` is shared with you at **`~/Agent`** (you're in group `agent
 setgid plus a default ACL keep everything group-writable). Open, edit and
 drop files there; put files for the agent in `~/Agent/inbox/`.
 
+Ordinary agents can improve their web research advice locally after
+[a one-time opt-in](../../docs/procedures/tower-methods.md#start-once).
+[Inspect the changes or return to the fleet version](../../docs/procedures/tower-methods.md#inspect-or-stop).
+
 ## Local ARM builds
 
 Torrent runs `aarch64-linux` build steps through QEMU. Cached packages

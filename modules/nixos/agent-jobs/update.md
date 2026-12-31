@@ -82,9 +82,11 @@ fleet and against what the update fixes, and keep `Security.md` true.
      `https://hn.algolia.com/api/v1/search_by_date?tags=front_page`), for big
      events like #140's (a compromised CA, found in the news, fixed with a
      small stopgap that names its own removal condition).
-   Read a source through its feed where it has one, with the `web-fetch
-   --feed` command in Bash: the WebFetch tool refuses some of them
-   (arstechnica.com).
+   Follow the Limits in the installed `web-research` skill. For this entire
+   job use only `web-research-guide --stock` for web research methods.
+   Read a source through its feed where it has one,
+   with the `web-fetch --feed` command in Bash. The WebFetch tool
+   refuses some feeds (arstechnica.com).
 10. **Judge each item:** does a host run the affected version, on master
     and after your update? Is it reachable (internet, tailnet, LAN, local
     only)? Is it exploited in the wild? Is the fix in a channel yet?

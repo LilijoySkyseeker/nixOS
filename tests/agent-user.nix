@@ -400,6 +400,76 @@ pkgs.testers.runNixOSTest {
         hooks = machine.succeed(as_agent("git hook list prepare-commit-msg"))
         assert "agent-trailer" in hooks, f"the commit trailer hook isn't declared: {hooks!r}"
 
+    with subtest("Torrent research advice follows local main, with independent recovery"):
+        guide = machine.succeed(as_agent("command -v web-research-guide")).strip()
+        stock = machine.succeed(as_agent("web-research-guide --stock"))
+        assert "## web-fetch" in stock
+        for skills in [".claude/skills", ".agents/skills"]:
+            text = machine.succeed(as_agent(f"cat ~/{skills}/web-research/SKILL.md"))
+            assert "web-research-guide --if-changed" in text and text.endswith(stock)
+
+        def methods(cmd):
+            return as_agent(f"set -e; cd ~/work/repos/tower-methods; {cmd}")
+
+        def active_guide():
+            return machine.succeed(as_agent("GIT_DIR=/missing web-research-guide 2>/dev/null"))
+
+        assert active_guide() == stock
+        machine.succeed(as_agent("mkdir -p ~/work/repos && git init -q -b main ~/work/repos/tower-methods"))
+        changed = as_agent("web-research-guide --if-changed 2>/dev/null")
+        machine.succeed(methods("web-research-guide --stock > stock.md; cp stock.md web-research.md; git add .; git commit -qm base"))
+        machine.succeed(methods("touch .git/tower-enabled"))
+        assert machine.succeed(changed) == ""
+        machine.succeed(methods("echo first > web-research.md; git commit -qam first"))
+        # Even an enabled home backup cannot opt a rebuilt host in.
+        permit = "/nix/var/tower-research-allowed"
+        machine.fail(as_agent(f"touch {permit}"))
+        assert active_guide() == stock and machine.succeed(changed) == ""
+        machine.fail(methods("web-research-guide --preview $(git rev-parse HEAD)"))
+        machine.succeed(f"touch {permit}")
+        machine.fail(as_agent(f"unlink {permit}"))
+        assert machine.succeed(changed) == "first\n"
+        machine.succeed(methods("git switch -qc draft; echo next > web-research.md; git commit -qam next"))
+        revision = machine.succeed(methods("git rev-parse HEAD")).strip()
+        machine.succeed(methods("echo partial > web-research.md"))
+        assert active_guide() == "first\n"
+        assert machine.succeed(as_agent(f"web-research-guide --preview {revision} 2>/dev/null")) == "next\n"
+        machine.fail(as_agent("web-research-guide --preview draft"))
+        machine.succeed(methods("git restore web-research.md; git switch -q main; git merge --ff-only draft"))
+        assert active_guide() == "next\n"
+        assert machine.succeed(as_agent("web-research-guide --stock")) == stock
+        assert machine.succeed(as_user(f"{guide} 2>/dev/null")) == stock
+        machine.succeed(methods("unlink .git/tower-enabled"))
+        assert active_guide() == stock
+        assert machine.succeed(as_agent(f"web-research-guide --preview {revision} 2>/dev/null")) == "next\n"
+        machine.succeed(methods("touch .git/tower-enabled"))
+        machine.succeed(f"unlink {permit}")
+        assert active_guide() == stock and machine.succeed(changed) == ""
+        machine.fail(as_agent(f"web-research-guide --preview {revision}"))
+        machine.succeed(f"touch {permit}")
+        assert active_guide() == "next\n"
+        machine.succeed(methods("git revert --no-edit HEAD"))
+        assert active_guide() == "first\n"
+        machine.succeed(methods("mv ../tower-methods ../old-methods; git clone -q . ../tower-methods"))
+        assert active_guide() == stock
+        machine.succeed(methods("touch .git/tower-enabled"))
+        assert active_guide() == "first\n"
+        machine.succeed(methods("echo stale > stock.md; git commit -qam stale"))
+        assert active_guide() == stock
+        machine.fail(methods("web-research-guide --preview $(git rev-parse HEAD)"))
+        machine.succeed(methods("git revert --no-edit HEAD"))
+        for invalid in [
+            "echo > web-research.md",
+            "head -c 32769 /dev/zero > web-research.md",
+            "(echo a; head -c 1 /dev/zero; echo b) > web-research.md",
+            "ln -s /etc/passwd web-research.md",
+        ]:
+            machine.succeed(methods(f"unlink web-research.md; {invalid}; git add .; git commit -qm invalid"))
+            assert active_guide() == stock
+            machine.fail(methods("web-research-guide --preview $(git rev-parse HEAD)"))
+            machine.succeed(methods("git revert --no-edit HEAD"))
+        assert active_guide() == "first\n"
+
     with subtest("agent-task"):
         st = "/home/agent/.local/state/agent-task"
         sock = "UNIX-CONNECT:/run/agent-task.sock"
@@ -496,6 +566,7 @@ pkgs.testers.runNixOSTest {
         machine.wait_until_fails("pgrep -u agent -x sleep")
 
     with subtest("agent-task stays stopped after a reboot"):
+        machine.succeed(f"unlink {permit}")
         machine.succeed(task("start t5 -- sleep 900"))
         machine.wait_for_unit("agent-task@t5.service")
         machine.shutdown()
@@ -505,5 +576,8 @@ pkgs.testers.runNixOSTest {
         # nothing started it again this boot
         machine.fail("pgrep -u agent -f \"sleep 900\"")
         machine.fail("journalctl -b 0 -u agent-task@t5.service -o cat | grep -q Started")
+        assert active_guide() == stock
+        machine.succeed(f"touch {permit}")
+        assert active_guide() == "first\n"
   '';
 }

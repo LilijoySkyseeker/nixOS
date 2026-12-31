@@ -176,6 +176,26 @@ let
         ];
         text = builtins.readFile ./agent-tools/web-fetch.sh;
       };
+      # Keep the fleet methods visible even if the worker skips the command.
+      researchStock =
+        let
+          parts = lib.splitString "<!-- Fleet methods -->\n" (
+            builtins.readFile ./agent-skills/web-research/SKILL.md
+          );
+        in
+        assert builtins.length parts == 2;
+        pkgs.writeText "web-research-stock.md" (builtins.elemAt parts 1);
+      researchGuide = pkgs.writeShellApplication {
+        name = "web-research-guide";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.git
+        ];
+        text = ''
+          stock=${researchStock}
+        ''
+        + builtins.readFile ./agent-tools/web-research-guide.sh;
+      };
       # a config hook, not core.hooksPath: repos keep their own hooks, and it
       # still runs where a repo sets core.hooksPath (nixOS). paseo comes from
       # the caller's PATH, like every agent session's
@@ -417,7 +437,10 @@ let
               deadnix
             ])
           else
-            [ webFetch ]
+            [
+              webFetch
+              researchGuide
+            ]
         );
       };
 

@@ -37,6 +37,11 @@ destroying anything) and `/mnt/restore-drill` on homelab; it is torn
 down at exit unless `--keep` holds it for inspection. Real backups
 are only ever read.
 
+Before restoring Torrent's agent home in place, the owner should
+`run0 unlink /nix/var/tower-research-allowed` on Torrent if it exists.
+An old checkout could predate a pause. Leave the pilot off until the
+[research guide recovery check](tower-methods.md#recovery-after-reinstall).
+
 ## First: work out where the data is
 
 Everything zrepl received lives under `zbackup/backup/<host>/<full source
