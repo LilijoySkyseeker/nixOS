@@ -91,16 +91,16 @@ in
       };
 
       tower-ssh = testTowerSsh config.flake.pkgsUnstable;
-      tower-ssh-homelab = testTowerSsh config.flake.pkgsHomelab;
+      tower-ssh-homelab = testTowerSsh config.flake.pkgsStable;
 
       tower-project = testTower config.flake.pkgsUnstable;
-      tower-project-homelab = testTower config.flake.pkgsHomelab;
+      tower-project-homelab = testTower config.flake.pkgsStable;
 
       agent-project = testAgentProject config.flake.pkgsUnstable;
-      agent-project-homelab = testAgentProject config.flake.pkgsHomelab;
+      agent-project-homelab = testAgentProject config.flake.pkgsStable;
 
       agent-vm = testAgentVm "thinkpad" config.flake.pkgsUnstable;
-      agent-vm-homelab = testAgentVm "homelab" config.flake.pkgsHomelab;
+      agent-vm-homelab = testAgentVm "homelab" config.flake.pkgsStable;
 
       agent-node = import ../../tests/agent-node.nix {
         pkgs = config.flake.pkgsUnstable;
@@ -108,7 +108,7 @@ in
       };
 
       agent-node-switch = import ../../tests/agent-node.nix {
-        pkgs = config.flake.pkgsHomelab;
+        pkgs = config.flake.pkgsStable;
         agentNode = config.flake.modules.nixos.agent-node;
         impermanence = inputs.impermanence.nixosModules.impermanence;
       };
@@ -156,9 +156,9 @@ in
         deployRevisionScript = config.flake.deployRevisionScript;
       };
 
-      # the website runs on homelab, so test it on homelab's nixpkgs
+      # the website runs on homelab, so test it on the servers' nixpkgs
       website = import ../../tests/website.nix {
-        pkgs = config.flake.pkgsHomelab;
+        pkgs = config.flake.pkgsStable;
         websiteModule = config.flake.modules.nixos.website;
       };
     };

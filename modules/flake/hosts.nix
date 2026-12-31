@@ -5,7 +5,6 @@ let
   vars = config.flake.vars;
   pkgsUnstable = config.flake.pkgsUnstable;
   pkgsStable = config.flake.pkgsStable;
-  pkgsHomelab = config.flake.pkgsHomelab;
   towerDesktop.home-manager.users.lilijoy =
     { config, ... }:
     {
@@ -87,15 +86,14 @@ in
         nixosModules."local-ai-speech"
       ];
     };
-    # its own release pin (nixpkgs-homelab), not nixpkgs-stable
-    homelab = inputs.nixpkgs-homelab.lib.nixosSystem {
+    homelab = inputs.nixpkgs-stable.lib.nixosSystem {
       specialArgs = {
         pkgs-unstable = pkgsUnstable;
-        pkgs-stable = pkgsHomelab;
+        pkgs-stable = pkgsStable;
         inherit vars;
-        # use the home-manager release matching nixpkgs-homelab to avoid a version mismatch
+        # home-manager release matching nixpkgs-stable
         inputs = inputs // {
-          home-manager = inputs.home-manager-homelab;
+          home-manager = inputs.home-manager-stable;
         };
       };
       modules = [
