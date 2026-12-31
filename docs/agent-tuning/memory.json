@@ -13,7 +13,7 @@
     },
     "evidence": "~/work/projects/agent-tuning/baseline-2026-11.md"
   },
-  "next_id": 10,
+  "next_id": 11,
   "aliases": {},
   "problems": [
     {
@@ -306,6 +306,32 @@
           "what": "Remove the shared research skill and ask for primary sources, links and uncertainty in the common instructions. Clean up old managed links on upgrade.",
           "why": "In ten pairs of frontier answers the longer guide left the main conclusions unchanged. A short request recovered a useful source check in a follow-up. Pi skipped the installed skill. In the guest, a repaired guide got the local model to use code on two of two price questions versus zero of two without it.",
           "predicted": "In the first ten research answers guiding a decision after activation, at most one owner follow-up is needed to request missing evidence or qualify an unsupported claim. Record the model family and any local regressions separately.",
+          "observed": null,
+          "by_family": null,
+          "status": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "P10",
+      "name": "small improvements to ordinary research wait on a fleet PR and owner rollout",
+      "opened": "2026-12-30",
+      "attempts": [
+        {
+          "date": "2026-12-30",
+          "commit": "agents: let Torrent improve its own web research advice",
+          "files": [
+            "modules/nixos/agent-user-AGENTS.md",
+            "modules/nixos/agent-torrent.md",
+            "modules/nixos/agent-jobs/maintenance.md",
+            "modules/nixos/agent-jobs/update.md",
+            "modules/nixos/agent-skills/web-research/SKILL.md",
+            "modules/nixos/agent-tools/web-research-guide.sh",
+            "modules/nixos/agent-user.nix"
+          ],
+          "what": "Let the owner opt Torrent into one local Markdown guide for ordinary agents. Keep the entry point, permissions and fallback in the fleet. Use the existing maintenance review to compare results and check the next real case.",
+          "why": "The owner had to question the previous checklist and review its retirement. A successful maintenance run can still leave useful advice waiting in an unresolved PR.",
+          "predicted": "Within four weeks of activation, at least one independently identified research problem gets a reviewed local improvement with a verified benefit on a real use and no owner prompt, PR review or deployment. Count corrections and reversions separately. Without a real follow-up the benefit stays unverified.",
           "observed": null,
           "by_family": null,
           "status": "proposed"

@@ -256,6 +256,10 @@ pkgs.testers.runNixOSTest {
           assert names() == want, names()
           prompt = field("job:maintenance", '.prompt | split("\\n")[0]')
           assert "agent-maintenance" in prompt, prompt
+          assert "tower-methods" in field("job:maintenance", ".prompt")
+          for name in ("job:update", "job:maintenance"):
+              assert "web-research-guide --stock" in field(name, ".prompt")
+              assert "Limits in the installed `web-research` skill" in field(name, ".prompt")
           assert field("job:maintenance", ".target.config.cwd") == "/home/agent/work"
           assert field("job:maintenance", ".target.config.archiveOnFinish") == "false"
           assert field("job:update", ".nextRunAt") == next_run

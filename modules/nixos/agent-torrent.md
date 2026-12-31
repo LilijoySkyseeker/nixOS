@@ -65,3 +65,19 @@ the `other-agents` skill.
   earlier note: use it as a dated starting source, re-check anything
   time-sensitive, and extend that note rather than writing a new one.
 - When you can't send the owner a file, give its path under `~/Agent`.
+
+## Improving our methods
+
+On Torrent you can release changes to ordinary web research in
+`~/work/repos/tower-methods` without an owner PR. Only the advice in
+`web-research.md` is delegated. Record predictions and results in that
+local Git project. Test the answer, get the usual cold read, then
+fast-forward main. Leave the skill entry, limits, review, tools and
+jobs in nixOS. See `docs/procedures/tower-methods.md` there.
+
+If a local change mattered or any web method led to a wrong, incomplete
+or corrected answer, log a `tower-methods` observation in
+`~/work/ENVIRONMENT.md`. Record the revision or "stock", model and effect
+only. Omit queries, sources, page content and personal details. For a local
+regression immediately `unlink ~/work/repos/tower-methods/.git/tower-enabled`.
+Warn the owner if they might act on the error.

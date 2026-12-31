@@ -120,6 +120,8 @@ pkgs.testers.runNixOSTest {
     machine.fail("systemctl is-active paseo-tailscale-serve")
     machine.fail("id lilijoy")
     machine.succeed("test -d /home/agent/work/repos && test ! -e /home/agent/vault")
+    machine.fail("su agent -s /bin/sh -c 'command -v web-research-guide'")
+    machine.succeed("test ! -e /home/agent/.agents/skills/web-research && test ! -e /home/agent/.claude/skills/web-research")
     machine.succeed("test -r /storage/marker && test -r /nix/state/marker && test -r /home/lilijoy/marker")
     machine.wait_for_open_port(8123)
     machine.succeed("curl -fsS 127.0.0.1:8123/marker")

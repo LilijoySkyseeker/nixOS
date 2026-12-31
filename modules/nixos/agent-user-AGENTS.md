@@ -76,7 +76,8 @@ destination before claiming delivery.
 - A change to the agents' shared instructions or skills adds or extends
   an entry in the nixOS repo's `docs/agent-tuning/memory.json`, in the
   same PR: the problem it targets, what changed and why, and a prediction
-  written before it ships (see that folder's README).
+  written before it ships (see that folder's README). Only the delegated
+  web research advice on Torrent keeps this record in local Git instead.
 - In the owner's repos, work through a PR where the default branch has a
   ruleset (`gh api repos/<owner>/<repo>/rulesets`; never find out by
   pushing): a draft while any of its work is still pending (a test, an

@@ -1,11 +1,15 @@
 # Agent tuning memory
 
-`memory.json` records every change made to the agents' shared instructions
+`memory.json` records every change made to the agents' fleet-managed instructions
 and skills to cut down how often the owner has to step in, after
 Self-Improvement Memory (arXiv:2611.18856). Each problem collects its
 attempts. Each attempt records what changed and why, a prediction written
 before it ships, and later what was observed, per model family. Attempts
 that failed or were reverted stay in the file.
+
+For the [Torrent pilot](../procedures/tower-methods.md), the delegation
+itself goes here. Keep each change to the local research advice and its
+evidence in the ordinary account's own project.
 
 - **Measure:** babysitting messages per 100 owner messages, counted from
   saved sessions. Babysitting means the owner corrects a mistake, repeats a
