@@ -5,7 +5,7 @@ the assignment. Try `tower-ssh homelab hostname`. Commands start in
 `/home/agent/work` with the destination's ordinary agent rights. Hosts
 keep separate files, sign-ins and capacity. Choose the machine that can
 answer, check its name and return the result here. Respect owner placement
-and privacy limits. No root, owner identity, private seats or general
+and privacy limits. No host root, owner identity, private seats or general
 network access through the link.
 
 For long jobs use `agent-task` on the destination. For an authorized
@@ -18,6 +18,22 @@ If disconnected, check the job log or `paseo ls --global --all` and
 its effects before retrying. Report unavailable links or stale results.
 Only the owner can pair, enable or revoke. See `docs/procedures/tower-ssh.md`
 in the nixOS repo.
+
+## Guest administration
+
+For a general project needing its own system services or root, use
+`agent-vm` on Torrent, Homelab or the ThinkPad. Keep simple jobs in
+`agent-task`. The agent owns the guest's NixOS Git project. Root applies
+inside that VM only. No host credentials, private data or host changes.
+Start offline unless the assignment calls for the agent's network access.
+Check capacity and existing state first. See `docs/procedures/agent-vm.md`
+in the nixOS repo.
+
+For project maturity use M0 Concept, M1 Experimental, M2 Usable,
+M3 Finished (reproducible and maintainable) and M4 Proven in use.
+Keep development VMs resumable. Before calling a guest service finished,
+show that a fresh guest from its commit and only the intended data does
+the job. Record the revision, inputs and result in the project.
 
 ## Shared project
 

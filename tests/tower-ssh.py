@@ -127,7 +127,11 @@ try:
             test ! -w /tower/Projects
             test -w /tower/Projects/fleet-status
             test "$ENABLE_CLAUDEAI_MCP_SERVERS" = false
-            command -v agent-task tower-ssh
+            command -v agent-task tower-ssh agent-vm
+            if test "$(hostname)" != torrent; then
+                test ! -e /dev/kvm
+                if id -nG | grep -w kvm; then exit 1; fi
+            fi
             hostname
         """
         remote = "tower-ssh " + destination + " bash -eu -c " + shlex.quote(checks)

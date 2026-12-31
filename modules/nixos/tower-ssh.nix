@@ -201,7 +201,7 @@ let
           };
 
           # Never run the login server as root or enter a PAM login session.
-          # Use the exact sandbox and project access of a local agent task.
+          # Keep project access. Secondary KVM access belongs to tasks.
           systemd.services."tower-ssh-in@" = {
             inherit (agentUnit) bindsTo environment;
             restartIfChanged = false;
@@ -217,7 +217,12 @@ let
               agentUnit.serviceConfig
               // stream
               // {
-                inherit (task.serviceConfig) SupplementaryGroups ReadWritePaths;
+                inherit (task.serviceConfig) ReadWritePaths;
+                SupplementaryGroups =
+                  if host == "torrent" then
+                    task.serviceConfig.SupplementaryGroups
+                  else
+                    lib.remove "kvm" task.serviceConfig.SupplementaryGroups;
                 LoadCredential = "host:${state}/keys/host";
                 ExecStart = accept;
                 # OpenSSH can exit 255 on a clean client disconnect.

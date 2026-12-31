@@ -21,7 +21,18 @@ let
     test ! -r /storage/marker
     test ! -r /nix/state/marker
     test ! -r /home/lilijoy/marker
-    test ! -e /dev/kvm
+    # The tool is present even on builders without nested virtualization.
+    agent-vm init sample
+    test -s /home/agent/work/repos/vm-sample/flake.lock
+    if agent-vm init sample; then exit 1; fi
+    mkdir /home/agent/.local/state/agent-vm/sample
+    if agent-vm install sample; then exit 1; fi
+    test ! -e /home/agent/.local/state/agent-vm/sample/data.raw
+    if test -c /dev/kvm; then
+      (exec 3<>/dev/kvm)
+      touch /home/agent/work/kvm-open
+    fi
+    test ! -e /dev/net/tun
     test ! -e /dev/dri
     test ! -e /home/agent/vault
     command -v claude codex gh paseo
@@ -124,6 +135,10 @@ pkgs.testers.runNixOSTest {
     machine.succeed("cat /home/agent/.local/state/agent-task/probe/log >&2; test -f /home/agent/work/passed")
     machine.succeed("grep -F 'Hello, world!' /home/agent/.local/state/agent-task/probe/log")
     machine.succeed("grep -Fx second-version /home/agent/.local/state/agent-task/probe/log")
+    machine.succeed("test ! -e /proc/$(systemctl show -P MainPID paseo)/root/dev/kvm")
+    machine.succeed("! id -nG agent | grep -w kvm")
+    if machine.execute("test -c /dev/kvm")[0] == 0:
+        machine.succeed("test -f /home/agent/work/kvm-open")
     machine.succeed("systemctl stop paseo")
     machine.fail("systemctl is-active paseo-tailscale-serve")
     machine.succeed("echo bad >/var/lib/agent-paseo/password")

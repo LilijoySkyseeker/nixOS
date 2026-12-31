@@ -92,6 +92,11 @@ boot policy, new network access and permissions still go through nixOS.
 
 For an explicit transfer of one pilot project, see [Continue host-status on another machine](agent-project.md).
 
+For a project that needs root inside its own OS, use [an agent VM](agent-vm.md).
+The same commands work on Torrent. Secondary agent tasks have KVM access
+when the host provides it. This includes arbitrary tasks started through the
+broker. They still have no direct access to the GPU, private storage or the LAN.
+
 ## Limits and recovery
 
 Each host caps the shared agent slice at 3 GiB and 512 tasks with lower CPU
