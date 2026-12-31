@@ -31,13 +31,11 @@ in
       services.caddy = {
         enable = true;
         # no HTTP/3: the vps doesn't forward UDP 443
-        # no HTTP/2: caddy 2.11.7's vendored x/net 0.59 has the HTTP/2 server DoS bugs
-        # TODO: drop when a caddy release with caddyserver/caddy#8179 (x/net 0.60) is in nixos-26.05, and restore h2
         # admin API on a socket only caddy can reach, so the sandbox can deny loopback
         globalConfig = ''
           admin unix//run/caddy/admin.sock
           servers {
-            protocols h1
+            protocols h1 h2
           }
         '';
         virtualHosts.${domain}.extraConfig = ''
