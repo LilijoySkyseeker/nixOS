@@ -13,7 +13,7 @@
     },
     "evidence": "~/work/projects/agent-tuning/baseline-2026-11.md"
   },
-  "next_id": 9,
+  "next_id": 10,
   "aliases": {},
   "problems": [
     {
@@ -283,6 +283,29 @@
           "what": "Keep development guests resumable and use the project maturity ladder. Reproduce a finished guest service from its commit and explicit inputs on new disks.",
           "why": "A working experiment can depend on unrecorded edits. Even OS replacement reattaches the old data disk and may hide a missing input.",
           "predicted": "For the first three guest services reported as finished, all three reports link a revision, inputs and a working result in a fresh guest without the owner asking for a rebuild.",
+          "observed": null,
+          "by_family": null,
+          "status": "proposed"
+        }
+      ]
+    },
+    {
+      "id": "P9",
+      "name": "the default research checklist adds work even when it does not change the answer",
+      "opened": "2026-12-30",
+      "attempts": [
+        {
+          "date": "2026-12-30",
+          "commit": "agents: retire research-rigor and keep the source check",
+          "files": [
+            "modules/home-manager/claude-code/skills/research-rigor/SKILL.md",
+            "modules/home-manager/claude-code/skills/debate-coach/SKILL.md",
+            "modules/home-manager/claude-code/user-claude.md",
+            "modules/nixos/agent-user.nix"
+          ],
+          "what": "Remove the shared research skill and ask for primary sources, links and uncertainty in the common instructions. Clean up old managed links on upgrade.",
+          "why": "In ten pairs of frontier answers the longer guide left the main conclusions unchanged. A short request recovered a useful source check in a follow-up. Pi skipped the installed skill. In the guest, a repaired guide got the local model to use code on two of two price questions versus zero of two without it.",
+          "predicted": "In the first ten research answers guiding a decision after activation, at most one owner follow-up is needed to request missing evidence or qualify an unsupported claim. Record the model family and any local regressions separately.",
           "observed": null,
           "by_family": null,
           "status": "proposed"

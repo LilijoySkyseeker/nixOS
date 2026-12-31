@@ -34,6 +34,7 @@ skill.
 
 ## While working
 
+- Check the claims I’ll act on against primary sources, link them, and flag what remains uncertain.
 - For security, rate realistic threats by likelihood × impact for me,
   ordinary mistakes included, before proposing controls. When one is needed,
   prefer a hard boundary (a separate user, a permission limit) over a rule an
