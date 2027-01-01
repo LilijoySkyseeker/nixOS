@@ -163,7 +163,11 @@ in
 
       downloads = import ../../tests/downloads.nix {
         pkgs = config.flake.pkgsHomelab;
-        downloadsModule = config.flake.modules.nixos.downloads;
+        sopsModule = inputs.sops-nix.nixosModules.sops;
+        downloadsModule.imports = with config.flake.modules.nixos; [
+          downloads-storage
+          downloads
+        ];
         smbShare = config.flake.nixosConfigurations.homelab.config.services.samba.settings."storage-bulk";
       };
 

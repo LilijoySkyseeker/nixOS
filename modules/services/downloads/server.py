@@ -202,6 +202,12 @@ async def main():
     if int(os.environ["LISTEN_PID"]) != os.getpid() or os.environ["LISTEN_FDS"] != "2":
         raise SystemExit("Expected both downloads sockets from systemd")
     password = Path(os.environ["CREDENTIALS_DIRECTORY"], "password").read_text().strip()
+    if (
+        len(password) != 64
+        or any(c not in "0123456789abcdef" for c in password)
+        or password == hashlib.sha256(b"").hexdigest()
+    ):
+        raise SystemExit("Expected a SHA-256 digest of a nonempty web password")
     context = ssl.create_default_context(cafile=os.environ["SSL_CERT_FILE"])
     connector = aiohttp.TCPConnector(ssl=context, family=socket.AF_INET)
     async with aiohttp.ClientSession(

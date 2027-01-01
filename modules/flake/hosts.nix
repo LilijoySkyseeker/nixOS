@@ -122,9 +122,11 @@ in
         nixosModules.octodns
         nixosModules.nfs
         nixosModules.samba
-        nixosModules.downloads
+        nixosModules.downloads-storage
         nixosModules.website
-      ];
+      ]
+      # No listeners or worker until the owner commits the encrypted file.
+      ++ inputs.nixpkgs-homelab.lib.optional (builtins.pathExists ../../secrets/homelab-downloads.yaml) nixosModules.downloads;
     };
     vps = inputs.nixpkgs-stable.lib.nixosSystem {
       specialArgs = {

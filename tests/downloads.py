@@ -5,9 +5,6 @@ peer.wait_for_unit("multi-user.target")
 home.fail("test -S /run/downloads-web.sock")
 home.succeed("mountpoint /storage-bulk")
 home.wait_for_unit("sshd.service")
-with subtest("a malformed profile never activates a service or installs a credential"):
-    home.fail("printf '[Interface]\\nPrivateKey = invalid\\n' | downloads-setup")
-    home.succeed("test ! -e /var/lib/downloads-config/mullvad.age", "test ! -S /run/downloads-agent.sock")
 home.succeed("umask 077; wg genkey > /run/home.key")
 peer.succeed("umask 077; wg genkey > /run/peer.key")
 home_pub = home.succeed("wg pubkey < /run/home.key").strip()
@@ -24,7 +21,7 @@ peer.succeed(
     "-addext subjectAltName=DNS:files.test -keyout /run/test.key -out /run/test.crt"
 )
 certificate = peer.succeed("base64 -w0 /run/test.crt")
-home.succeed(f"echo {certificate} | base64 -d > /var/lib/downloads-config/test-ca.crt")
+home.succeed(f"echo {certificate} | base64 -d > /root/test-ca.crt")
 home.succeed(
     f"""cat > /run/profile <<EOF
 [Interface]
@@ -37,7 +34,30 @@ PublicKey = {peer_pub}
 Endpoint = 192.168.1.2:51820
 AllowedIPs = 0.0.0.0/0, ::/0
 EOF""",
-    "downloads-setup < /run/profile > /run/login",
+)
+
+
+def install(profile, password):
+    home.succeed(
+        f"""set -eo pipefail
+        umask 077
+        recipient=$(ssh-to-age < /etc/ssh/ssh_host_ed25519_key.pub)
+        digest=$(printf %s {password} | sha256sum | cut -d' ' -f1)
+        jq -n --rawfile wg {profile} --arg hash "$digest" '{{homelab_downloads_wireguard:$wg,homelab_downloads_password_sha256:$hash}}' |
+          sops encrypt --age "$recipient" --filename-override downloads.yaml --input-type json --output-type yaml > /root/downloads.yaml
+        systemctl restart sops-install-secrets""",
+    )
+
+
+with subtest("invalid SOPS profile fails closed"):
+    install("/dev/null", "test-only")
+    home.fail("systemctl start downloads-net")
+    home.succeed("test ! -e /run/netns/downloads", "test ! -S /run/downloads-web.sock")
+install("/run/profile", "test-only")
+home.succeed("systemctl start downloads")
+home.fail(
+    "runuser -u agent -- test -r /run/secrets/homelab_downloads_password_sha256",
+    "runuser -u downloads -- test -r /run/secrets/homelab_downloads_wireguard",
 )
 home.wait_for_unit("downloads.service", timeout=30)
 home.succeed("test $(zfs get -Hp -o value userquota@1923 zdata/storage/storage-bulk) = 1099511627776")
@@ -45,11 +65,29 @@ home.succeed("test ! -e /bad", "ip netns exec downloads ping -c1 -W3 198.51.100.
 peer.succeed("systemctl start origin")
 peer.wait_for_open_port(8080, addr="198.51.100.1", timeout=20)
 home.wait_until_succeeds("runuser -u agent -- downloads list", timeout=15)
-web = """curl --max-time 10 -sf --unix-socket /run/downloads-web.sock -u downloads:$(awk '{print $NF}' /run/login)"""
+web = """curl --max-time 10 -sf --unix-socket /run/downloads-web.sock -u downloads:test-only"""
 agent = "runuser -u agent -- downloads"
 home.fail("runuser -u agent -- curl --unix-socket /run/downloads-web.sock http://localhost/api")
 home.fail("curl -sf --unix-socket /run/downloads-web.sock http://localhost/api")
 home.succeed(f"{web} http://localhost/api | jq -e '.jobs == []'")
+with subtest("rotating the web password reloads credentials without touching WireGuard"):
+    net = "systemctl show downloads-net -p InvocationID --value"
+    original = home.succeed(net)
+    install("/run/profile", "test-rotated")
+    old = web
+    web = web.replace("test-only", "test-rotated")
+    home.wait_until_succeeds(f"{web} http://localhost/api", timeout=20)
+    home.fail(f"{old} http://localhost/api")
+    assert home.succeed(net) == original
+with subtest("rotating the profile recreates the tunnel and worker"):
+    home.succeed("sed -i 's/51820/51821/' /run/profile")
+    peer.succeed("wg set relay listen-port 51821")
+    install("/run/profile", "test-rotated")
+    home.wait_until_succeeds(
+        "ip netns exec downloads wg show dl-mullvad endpoints | grep ':51821$'", timeout=20
+    )
+    home.wait_until_succeeds(f"{web} http://localhost/api", timeout=20)
+    assert home.succeed(net) != original
 job = home.succeed(f"echo https://files.test:8443/a.bin | {agent} add | jq -r .id").strip()
 home.wait_until_succeeds(f"{agent} status {job} | jq -e '.state == \"ready\"'", timeout=25)
 digest = peer.succeed("cat /tmp/digest")
@@ -109,12 +147,10 @@ with subtest("pause and resume over a real reboot, including a seed"):
     home.succeed(f"{agent} resume {slow}")
     home.wait_until_succeeds(f"{agent} status {slow} | jq -e '.state == \"downloading\"'", timeout=10)
     peer.succeed("rm -f /tmp/resumed")
-    home.succeed("cp /run/login /root/login")
     home.succeed("nft list table inet probe | grep 'counter packets 0 bytes 0'")
     home.shutdown()
     home.start()
     home.wait_for_unit("downloads.service", timeout=60)
-    home.succeed("cp /root/login /run/login")
     home.wait_until_succeeds(f"{agent} status {slow} | jq -e '.state == \"ready\"'", timeout=40)
     home.succeed("runuser -u reader -- test -r /storage-bulk/Downloads/slow*/slow")
     home.fail("runuser -u reader -- ls /storage-bulk/Downloads/.homelab-parts")

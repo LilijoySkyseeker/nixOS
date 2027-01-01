@@ -4,44 +4,80 @@ Give Homelab an HTTP(S) link, magnet or .torrent file from a phone, a PC
 or an agent. Once it returns a job ID the submitting device can go offline.
 Find the result in the existing bulk share. Torrents seed automatically.
 
-## Enable once after deployment
+## Enable through SOPS
 
-The download service stays off without its own Mullvad profile and web
-password. In an owner terminal on Torrent or the ThinkPad, check the
-deployed revision, both pools, the target directory and the existing Serve
-routes. No public port, DNS change or general VPN on Homelab is needed.
+Homelab enables the downloader when the repository contains
+`secrets/homelab-downloads.yaml`. Without it, the download UID and
+permissions on existing partial files stay in place. If you already
+use the old setup, deploying without this file stops transfers.
+Before adding it, check both pools,
+the target directory and the existing Serve routes from an owner terminal.
 
 ```sh
-ssh root@homelab 'nixos-version --configuration-revision
-command -v downloads-setup
-findmnt -T /storage-bulk
+ssh root@homelab 'findmnt -T /storage-bulk
 zpool list zdata zbackup
-ls -la /storage-bulk/Downloads
+ls -ld /storage-bulk/Downloads
 tailscale serve status'
 ```
 
 Expect `zdata/storage/storage-bulk` mounted at `/storage-bulk`, spare space
-on both pools, HTTPS port 8443 available on Homelab and no Downloads
-directory on first use. If an existing folder occupies that name, inspect
-and move it first. Setup refuses to take ownership of existing user files.
+on both pools and HTTPS port 8443 available. On first use Downloads should
+be absent. Inspect any unrelated folder there and move it aside first.
+Keep an existing downloader's files in place.
 
-In the [Mullvad WireGuard generator](https://mullvad.net/en/account/wireguard-config),
-make a **new device key** for Homelab. Choose one Linux exit, IPv4 endpoint,
-IPv4 tunnel address and the standard DNS. Save the single .conf directly to
-`$XDG_RUNTIME_DIR/mullvad.conf` (temporary storage). Never put it in the
-repo, the vault, an agent conversation or a backed-up download folder.
+In a trusted owner checkout with the dedicated rule in `.sops.yaml`,
+use the [Mullvad WireGuard generator](https://mullvad.net/en/account/wireguard-config)
+to create a separate device, one Linux exit, IPv4 endpoint, IPv4 tunnel
+address and standard DNS. Save one profile directly to temporary storage
+at `$XDG_RUNTIME_DIR/mullvad.conf`. Generate a random 32-character ASCII
+password in your password manager for user `downloads`. The worker
+receives only its SHA-256 digest. Use a high-entropy password because
+this digest is fast to guess against if exposed.
 
-```sh
-ssh root@homelab downloads-setup < "$XDG_RUNTIME_DIR/mullvad.conf"
+From the repo root in Bash, run this once to create the encrypted file.
+The password prompt reads silently. The profile and password stay out of
+command arguments, Git and shell history. Only ciphertext goes to disk
+in the checkout.
+
+```bash
+(
+  set -euo pipefail
+  file=secrets/homelab-downloads.yaml
+  test ! -e "$file"
+  grep -Fq 'path_regex: secrets/homelab-downloads\.yaml$' .sops.yaml
+  read -rsp 'Downloads password: ' password
+  printf '\n'
+  test "${#password}" -ge 32
+  digest=$(printf %s "$password" | sha256sum | cut -d' ' -f1)
+  unset password
+  tmp=$(mktemp "$XDG_RUNTIME_DIR/downloads.XXXXXX")
+  trap 'rm -f "$tmp"' EXIT
+  jq -n --rawfile wg "$XDG_RUNTIME_DIR/mullvad.conf" --arg hash "$digest" \
+    '{homelab_downloads_wireguard:$wg,homelab_downloads_password_sha256:$hash}' |
+    sops encrypt --filename-override "$file" --input-type json --output-type yaml > "$tmp"
+  cp --no-clobber "$tmp" "$file"
+)
 ```
 
-Save the printed username and random password in the password manager.
-After successful setup remove the temporary profile. The helper stores
-only a password digest and an age-encrypted profile under the persistent
-root-only `/var/lib/downloads-config`. Only Homelab's SSH host key
-decrypts that profile. A reinstall with a new host key needs a fresh
-profile. Re-running setup rotates the tunnel and retains the password.
-To replace a lost password, run `ssh root@homelab downloads-setup password`.
+Check `sops filestatus secrets/homelab-downloads.yaml` and the six
+`recipient:` entries against the dedicated rule. They cover Homelab,
+the owner's three editing keys and both recovery YubiKeys. Remove the
+temporary profile after success. Commit only the encrypted YAML via the
+normal PR workflow. After merge and normal deployment check
+`ssh root@homelab 'systemctl is-active downloads-net downloads downloads-serve; tailscale serve status'`.
+
+For rotation use `sops edit secrets/homelab-downloads.yaml` in a trusted
+editor with its temporary files in memory. Replace the profile or the
+digest and commit the encrypted change. A profile change restarts the
+tunnel and worker. A password change restarts only the worker. Verify
+the new login or exit, then revoke the old device at Mullvad.
+Follow [recipient rotation](secrets.md) for changes to host or owner keys.
+The repository is public and historical ciphertext persists.
+
+If migrating, the queue and downloads remain. After verifying the new
+credentials, retire the old Mullvad device and remove only the obsolete
+`mullvad.age` and `password.sha256` under
+`/nix/state/var/lib/downloads-config` as root. No legacy secret is imported.
 
 ## Use from Firefox
 
@@ -163,13 +199,12 @@ resume, the UI asks for a restart from zero. For a failed job, fix the
 cause and retry. If a save failed while moving a completed file into
 the share, Retry finishes the move. Check the queue after a power loss.
 
-To turn everything off, stop the route, both sockets, the worker and
-the namespace. Move the encrypted profile out of the watched path to keep
-it off after a reboot. Revoke the dedicated key at Mullvad if retiring it.
+To stop immediately run the following on Homelab as root. To keep it
+off, remove the encrypted file via a PR and deploy. Revoke the device
+at Mullvad if retiring it. Removing ciphertext does not revoke the key.
 
 ```sh
 systemctl stop downloads-serve downloads-web.socket downloads-agent.socket downloads downloads-net
-mv /var/lib/downloads-config/mullvad.age /var/lib/downloads-config/disabled.age
 ```
 
 The [VM check](../../tests/downloads.py) runs offline with a WireGuard peer,

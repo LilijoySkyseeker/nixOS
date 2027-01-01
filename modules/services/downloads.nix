@@ -1,6 +1,29 @@
 # One transfer namespace. Both controllers enter through filesystem sockets,
 # never through a port on the host or a route out of the namespace.
-_: {
+_:
+let
+  uid = 1923;
+in
+{
+  # Keep the UID reserved and the partials private even if the owner
+  # removes the SOPS file to disable transfers.
+  flake.modules.nixos.downloads-storage = { lib, ... }: {
+    users.groups.downloads = { };
+    users.users.downloads = {
+      isSystemUser = true;
+      inherit uid;
+      group = "downloads";
+    };
+
+    # Keep URLs and tracker metadata outside both the replicated bulk
+    # share and its quota, even while Homelab reapplies its recursive ACL.
+    # Only unfinished bytes need to live next to the final destination.
+    systemd.tmpfiles.rules = lib.mkAfter [
+      "d /nix/var/downloads 0700 downloads downloads -"
+      "a /storage-bulk/Downloads/.homelab-parts - - - - user::rwx,group::---,other::---"
+    ];
+  };
+
   flake.modules.nixos.downloads =
     {
       config,
@@ -9,13 +32,13 @@ _: {
       ...
     }:
     let
-      cfg = "/var/lib/downloads-config";
-      profile = "${cfg}/mullvad.age";
+      sopsFile = ../../secrets/homelab-downloads.yaml;
+      profile = config.sops.secrets.homelab_downloads_wireguard.path;
+      password = config.sops.secrets.homelab_downloads_password_sha256.path;
       enabled = [
         profile
-        "${cfg}/password.sha256"
+        password
       ];
-      uid = 1923;
       python = pkgs.python3.withPackages (p: [
         p.aiohttp
         p.libtorrent-rasterbar
@@ -23,7 +46,6 @@ _: {
       network = ./downloads/network.py;
       socket = role: group: {
         unitConfig.ConditionPathExists = enabled;
-        unitConfig.RequiresMountsFor = cfg;
         socketConfig = {
           ListenStream = "/run/downloads-${role}.sock";
           SocketMode = if group == "root" then "0600" else "0660";
@@ -39,35 +61,18 @@ _: {
       ];
     in
     {
-      users.groups.downloads = { };
-      users.users.downloads = {
-        isSystemUser = true;
-        inherit uid;
-        group = "downloads";
+      sops.secrets.homelab_downloads_wireguard = {
+        inherit sopsFile;
+        restartUnits = [
+          "downloads-net.service"
+          "downloads.service"
+        ];
       };
-
-      # Keep URLs and tracker metadata outside both the replicated bulk
-      # share and its quota, even while Homelab reapplies its recursive ACL.
-      # Only unfinished bytes need to live next to the final destination.
-      systemd.tmpfiles.rules = lib.mkAfter [
-        "d /nix/var/downloads 0700 downloads downloads -"
-        "a /storage-bulk/Downloads/.homelab-parts - - - - user::rwx,group::---,other::---"
-      ];
-
+      sops.secrets.homelab_downloads_password_sha256 = {
+        inherit sopsFile;
+        restartUnits = [ "downloads.service" ];
+      };
       environment.systemPackages = [
-        (pkgs.writeShellApplication {
-          name = "downloads-setup";
-          runtimeInputs = [
-            pkgs.age
-            pkgs.python3
-            pkgs.coreutils
-            pkgs.systemd
-          ];
-          text = ''
-            NETWORK=${network}
-          ''
-          + builtins.readFile ./downloads/setup.sh;
-        })
         (pkgs.writeShellScriptBin "downloads" ''
           exec ${pkgs.python3}/bin/python3 -I ${./downloads/client.py} "$@"
         '')
@@ -79,14 +84,10 @@ _: {
         description = "Isolated Mullvad WireGuard interface for downloads";
         unitConfig = {
           ConditionPathExists = enabled;
-          RequiresMountsFor = [
-            "/storage-bulk"
-            cfg
-          ];
+          RequiresMountsFor = [ "/storage-bulk" ];
           AssertPathIsMountPoint = "/storage-bulk";
         };
         path = [
-          pkgs.age
           pkgs.iproute2
           pkgs.nftables
           pkgs.wireguard-tools
@@ -104,7 +105,7 @@ _: {
         preStart = "${config.boot.zfs.package}/bin/zfs set userquota@${toString uid}=1T zdata/storage/storage-bulk";
         script = ''
           set -euo pipefail
-          age -d -i /etc/ssh/ssh_host_ed25519_key ${profile} | ${pkgs.python3}/bin/python3 -I ${network} up
+          ${pkgs.python3}/bin/python3 -I ${network} < ${profile}
         '';
       };
 
@@ -117,10 +118,7 @@ _: {
         partOf = [ "downloads-net.service" ];
         unitConfig = {
           ConditionPathExists = enabled;
-          RequiresMountsFor = [
-            cfg
-            "/storage-bulk"
-          ];
+          RequiresMountsFor = [ "/storage-bulk" ];
         };
         serviceConfig = {
           User = "downloads";
@@ -178,7 +176,7 @@ _: {
             "${pkgs.writeText "downloads-nss" "hosts: files dns\n"}:/etc/nsswitch.conf"
             "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt:/etc/ssl/certs/ca-bundle.crt"
           ];
-          LoadCredential = "password:${cfg}/password.sha256";
+          LoadCredential = "password:${password}";
         };
       };
       systemd.services.downloads-serve = {
@@ -190,7 +188,6 @@ _: {
           "paseo-tailscale-serve.service"
         ];
         unitConfig.ConditionPathExists = enabled;
-        unitConfig.RequiresMountsFor = cfg;
         serviceConfig = {
           ExecStart = "${lib.getExe' config.services.tailscale.package "tailscale"} serve --https=8443 unix:/run/downloads-web.sock";
           Restart = "always";

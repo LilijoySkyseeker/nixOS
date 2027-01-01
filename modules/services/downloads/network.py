@@ -107,5 +107,4 @@ if __name__ == "__main__":
     except Exception:
         # Config parser errors can contain whole lines, including the key.
         sys.exit("Expected a Mullvad WireGuard profile with IPv4 address and numeric IPv4 endpoint")
-    if sys.argv[1:] == ["up"]:
-        start(*settings)
+    start(*settings)
