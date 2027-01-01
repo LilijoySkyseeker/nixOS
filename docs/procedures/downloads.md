@@ -73,8 +73,9 @@ nixos-rebuild build --flake .#homelab
 Commit the encrypted YAML via the normal PR workflow. After merge and normal deployment check
 `ssh root@homelab 'systemctl is-active downloads-net downloads downloads-serve; tailscale serve status'`.
 
-For rotation use `sops edit secrets/homelab-downloads.yaml` in a trusted
-editor with its temporary files in memory. To replace the digest, generate
+On a trusted PC with memory-backed temporary storage, rotate with
+`EDITOR="nvim -u NONE -n -i NONE" sops edit secrets/homelab-downloads.yaml`.
+This skips local plugins, persistent undo, swap and ShaDa. To replace the digest, generate
 a new random password in the password manager. In Bash run the following
 and use the printed hex string, excluding the newline.
 
@@ -86,7 +87,9 @@ and use the printed hex string, excluding the newline.
 Replace the profile or digest and commit the encrypted change. A profile change restarts the
 tunnel and worker. A password change restarts only the worker. Verify
 all three units with `systemctl is-active downloads-net downloads downloads-serve`
-and test the new login or exit, then revoke the old device at Mullvad.
+and test the new login or exit. For a profile change compare
+`ip netns exec downloads wg show dl-mullvad public-key` on Homelab as root
+with the new device’s public key before retiring the old device at Mullvad.
 If a key leak is suspected, revoke immediately and stop the services
 as below before replacing the credentials.
 Follow [recipient rotation](secrets.md) for changes to host or owner keys.

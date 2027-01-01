@@ -5,7 +5,7 @@ keys:
   # root filesystem so it can decrypt secrets before /home is mounted.
   - &thinkpad-machine age1llhdgjk8anr2737ang0guppzfsrnyhl5cwud6l8dklahyktk0gnqc43eyq
   - &torrent-machine age1nv3rufpc9th6ctgmu7fngcn3p3ufxv2ljg4kmzz6y22y8nvl0drqeplwas
-  - &homelab age18t8txucgt02y3c0p8c2m2gmmqvs9zkvp0uzmtmmac6ezewjs8shq9h73ad
+  - &homelab3 age18t8txucgt02y3c0p8c2m2gmmqvs9zkvp0uzmtmmac6ezewjs8shq9h73ad
   - &torrent-age age1gsmfmtvd97d9x52d2hpgx5qppna5admpf6ch5l0hcn58cv7dp5ws9fhu2t
   # pre-generated vps host key, enrolled before install so sops works
   # on first boot — see hosts/vps/README.md step 1.
@@ -31,7 +31,7 @@ creation_rules:
   - path_regex: secrets/homelab-downloads\.yaml$
     key_groups:
       - age:
-        - *homelab
+        - *homelab3
         - *torrent-age
         - *nixos-thinkpad
         - *thinkpad-ssh
@@ -44,7 +44,7 @@ creation_rules:
         - *thinkpad-ssh
         - *thinkpad-machine
         - *torrent-machine
-        - *homelab
+        - *homelab3
         - *torrent-age
         - *vps
         - *yubikey-keychain

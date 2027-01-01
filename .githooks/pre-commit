@@ -43,6 +43,10 @@ while IFS= read -r file; do
     echo "BLOCKED: $file contains a private key block." >&2
     fail=1
   fi
+  if grep -qE '^[[:space:]]*PrivateKey[[:space:]]*=[[:space:]]*[A-Za-z0-9+/]{43}=' <<<"$content"; then
+    echo "BLOCKED: $file contains a WireGuard private key." >&2
+    fail=1
+  fi
   if grep -qE 'AGE-SECRET-KEY-1[A-Z0-9]+' <<<"$content"; then
     echo "BLOCKED: $file contains an age secret key." >&2
     fail=1

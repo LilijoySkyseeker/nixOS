@@ -11,13 +11,17 @@ No dedicated rotation script or automation exists beyond what's below
    key, or from `sops.age.keyFile` if it already has one).
 2. Add it to `.sops.yaml`'s `keys:` block as a new named YAML anchor,
    then reference it from the relevant `creation_rules` entry (matched
-   by `path_regex: secrets/[^/]+\.(yaml|json|env|ini)$`).
+   by `path_regex: secrets/[^/]+\.yaml$`).
 3. Run `sops updatekeys` on every file covered by a changed rule.
    Include `secrets/secrets.yaml` for the shared rule,
    `secrets/torrent.yaml` for Torrent and, when present,
    `secrets/homelab-downloads.yaml` for [Homelab downloads](downloads.md).
    For example, replacing Homelab's host key requires updating both
-   the shared and downloads files. Check both before reinstalling.
+   the shared and downloads files. Follow the removal steps below
+   whenever replacing a key. Homelab uses the `homelab3` anchor.
+   Do not use `bootstrap-host.sh` for Homelab recovery. Its disk layout
+   includes data and backup pools and its SSH key must persist under
+   `/nix/state`.
    This updates who can decrypt each file and leaves the values intact.
 
 ### Decrypting with a YubiKey (every host lost)
@@ -51,7 +55,10 @@ PIV management key (`ykman piv access change-management-key -a TDES
 ### Removing a recipient (decommissioning a host, revoking access)
 
 Same shape in reverse: remove the key/anchor from `.sops.yaml`, then
-run `sops updatekeys` on each affected file as above.
+run `sops updatekeys` on each affected file as above. **Before entering
+replacement values**, run `sops rotate -i <file>` on each of those files.
+This generates a fresh data key. A former recipient could recover the old
+data key from Git history and use it to read values encrypted under it.
 
 > ### Removing a recipient **requires** rotating every value it could read
 >
@@ -90,8 +97,10 @@ may already hold decrypted copies on disk from before revocation.
 
 ### Rotating a secret's actual value
 
-There's no tooling for this beyond the editor workflow: run `sops
-secrets/secrets.yaml`, change the value, save. Anyone who still has
+On a trusted machine with memory-backed temporary storage, run
+`EDITOR="nvim -u NONE -n -i NONE" sops edit secrets/secrets.yaml`.
+This skips local plugins, persistent undo, swap and ShaDa. Change the
+value and save. Anyone who still has
 decrypt access via `.sops.yaml` gets the new value on their next
 `sops-install-secrets` run (typically at next rebuild/switch or next
 boot, depending on the module).
