@@ -135,6 +135,11 @@ in
         touch $out
       '';
 
+      local-ai-speech = config.flake.pkgsUnstable.runCommand "local-ai-speech" { } ''
+        ${config.flake.pkgsUnstable.python3}/bin/python3 -I ${../../tests/transcribe.py} ${../nixos/local-ai/transcribe.py}
+        touch $out
+      '';
+
       local-ai-desktop-guard = config.flake.pkgsUnstable.runCommand "local-ai-desktop-guard" { } ''
         ${config.flake.pkgsUnstable.python3}/bin/python3 -I ${../../tests/desktop-guard.py} ${../nixos/local-ai/desktop-guard.py}
         touch $out
