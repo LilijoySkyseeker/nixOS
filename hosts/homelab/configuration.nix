@@ -491,6 +491,10 @@
         directory = "/var/lib/agent-paseo";
         mode = "0700";
       }
+      {
+        directory = "/var/lib/downloads-config";
+        mode = "0700";
+      }
       "/var/log"
       "/var/lib/systemd/timers" # for systemd persistant timers during off time
       "/var/lib/nixos" # to stop complaiing about uid and guid on reboot

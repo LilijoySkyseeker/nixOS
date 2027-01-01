@@ -1,0 +1,7 @@
+{
+  "name":"Homelab Downloads", "short_name":"Downloads", "start_url":"/", "display":"standalone",
+  "background_color":"#f3f6f6", "theme_color":"#102e35",
+  "icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml"}],
+  "share_target":{"action":"/share","method":"POST","enctype":"application/x-www-form-urlencoded",
+                  "params":{"text":"text","url":"url"}}
+}

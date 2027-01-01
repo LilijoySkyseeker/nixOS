@@ -161,6 +161,12 @@ in
         deployRevisionScript = config.flake.deployRevisionScript;
       };
 
+      downloads = import ../../tests/downloads.nix {
+        pkgs = config.flake.pkgsHomelab;
+        downloadsModule = config.flake.modules.nixos.downloads;
+        smbShare = config.flake.nixosConfigurations.homelab.config.services.samba.settings."storage-bulk";
+      };
+
       # the website runs on homelab, so test it on homelab's nixpkgs
       website = import ../../tests/website.nix {
         pkgs = config.flake.pkgsHomelab;
