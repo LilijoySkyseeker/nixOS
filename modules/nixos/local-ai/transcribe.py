@@ -1,7 +1,7 @@
 """transcribe: speech-to-text on torrent, with who said what.
 
-Whisper large-v3-turbo recognizes the speech in every mode, and a second
-pass re-transcribes the stretches where it looped.
+Cohere Transcribe 2 supplies words and times. Whisper large-v3-turbo detects
+the language on request and handles languages outside Cohere's training set.
 Speaker labels come from Nemotron diarization, which works on any language.
 """
 
@@ -13,22 +13,25 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 import wave
 
 AUDIO = os.environ["LOCAL_AI_AUDIO"]
 VRAM_DEV = os.environ["VRAM_DEV"]
 GAMING_MARKER = os.environ["GAMING_MARKER"]
+COHERE_LANGS = set("ar de el en es fr it ja ko nl pl pt vi zh".split())
 RATE = 16000
 # seconds of silence after a sentence end that start a new line
 PAUSE = 0.5
 
 
-def gpu_free():
+def device(gib=3):
     # desktop and games first: the GPU only when no game runs and VRAM is free
     if os.path.exists(GAMING_MARKER):
-        return False
+        return "cpu"
     read = lambda f: int(open(f"{VRAM_DEV}/{f}").read())
-    return read("mem_info_vram_total") - read("mem_info_vram_used") >= 3 << 30
+    free = read("mem_info_vram_total") - read("mem_info_vram_used")
+    return "vulkan" if free >= gib << 30 else "cpu"
 
 
 def run(cmd, log):
@@ -37,7 +40,31 @@ def run(cmd, log):
 
 
 def audiocpp(backend, log, *args):
-    return run(["audiocpp_cli", "--backend", backend, "--threads", str(os.cpu_count()), *args], log)
+    # Do not hold a game's VRAM for the rest of a long recording.
+    def cmd(target):
+        threads = min(4, os.cpu_count()) if os.path.exists(GAMING_MARKER) else os.cpu_count()
+        return ["audiocpp_cli", "--backend", target, "--threads", str(threads), *args]
+
+    if backend == "vulkan":
+        reason = "Vulkan failed"
+        with open(log, "a") as f, subprocess.Popen(cmd("vulkan"), stdout=f, stderr=f) as child:
+            try:
+                while True:
+                    try:
+                        if child.wait(timeout=1) == 0:
+                            return True
+                        break
+                    except subprocess.TimeoutExpired:
+                        if os.path.exists(GAMING_MARKER):
+                            reason = "game started"
+                            break
+            finally:
+                if child.poll() is None:
+                    child.kill()
+        print(f"transcribe: {reason}, retrying {args[1]} on CPU", file=sys.stderr)
+        # The sounds parser consumes this log as data. Drop partial GPU results.
+        Path(log).write_text("")
+    return run(cmd("cpu"), log)
 
 
 def stamp(seconds):
@@ -160,18 +187,76 @@ def repair(work, segs, backend, log, lang):
     return segs
 
 
-def whisper(work, backend, log, lang):
-    got = recognize(f"{work}/in.wav", f"{work}/w", backend, log, lang)
+def cohere(work, log, lang):
+    # The BF16 model alone is 4 GiB. Leave room for the encoder and desktop.
+    words, text = f"{work}/words.json", f"{work}/text.txt"
+    if not audiocpp(device(8), log, "--task", "asr", "--family", "cohere_asr2",
+                    "--model", os.environ["COHERE_MODEL"], "--audio", f"{work}/in.wav",
+                    "--language", lang, "--words-out", words, "--text-out", text):
+        return None
+    try:
+        transcript = Path(text).read_text(encoding="utf-8").strip()
+        if not transcript:
+            return []
+        timed = json.loads(Path(words).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        print(f"transcribe: cannot read Cohere output: {error}", file=sys.stderr)
+        return None
+    return aligned(transcript, timed)
+
+
+def aligned(transcript, timed):
+    # Alignment can omit punctuation, and Japanese and Chinese use token
+    # pieces. Take separators from the transcript instead of inventing spaces.
+    segs, pos = [], 0
+    for w in timed:
+        word = w["word"].strip()
+        if not word:
+            continue
+        start = transcript.find(word, pos)
+        # Never silently discard speech if a chunk failed to align.
+        if start < 0 or any(c.isalnum() for c in transcript[pos:start]):
+            return None
+        end = start + len(word)
+        # Keep standalone sentence endings with the speaker who said them.
+        while end < len(transcript) and transcript[end] in "。！？、，؟،.?!,":
+            end += 1
+        segs.append((w["start_sample"] / RATE, w["end_sample"] / RATE, transcript[pos:end]))
+        pos = end
+    if not segs or any(c.isalnum() for c in transcript[pos:]):
+        return None
+    a, b, last = segs[-1]
+    segs[-1] = a, b, last + transcript[pos:]
+    return segs
+
+
+def transcribe(work, log, lang):
+    wav = f"{work}/in.wav"
+    if lang == "auto":
+        # Cohere can only detect its own 14 languages.
+        probe = recognize(wav, f"{work}/detect", device(), log, "auto", ["-dl"])
+        if probe is None:
+            return None
+        lang = probe[1] or "auto"
+    if lang in COHERE_LANGS:
+        segs = cohere(work, log, lang)
+        if segs is not None:
+            return label(work, log, segs, lang)
+        print("transcribe: Cohere recognition or word alignment failed, using Whisper", file=sys.stderr)
+    backend = device()
+    got = recognize(wav, f"{work}/w", backend, log, lang)
     if got is None:
         return None
     segs, detected = got
-    # the repair clips keep the file's language rather than detecting their own
-    segs = repair(work, segs, backend, log, detected if lang == "auto" else lang)
+    return label(work, log, repair(work, segs, backend, log, detected), detected)
+
+
+def label(work, log, segs, detected):
     if not segs:
         return [], detected
     # diarization only labels speakers, so it can't cost the words: it writes no turns
     # file when it finds no speaker, and a failed run still leaves the text
-    ok = diarize(work, backend, log)
+    ok = diarize(work, device(), log)
     turns = []
     if ok and os.path.exists(f"{work}/diar.json"):
         turns = [(t["start_sample"] / RATE, t["end_sample"] / RATE, t["speaker_id"])
@@ -194,7 +279,7 @@ def whisper(work, backend, log, lang):
         # a new line when the speaker changes, or where a sentence ends and they pause:
         # a long turn reads as spoken paragraphs, broken where the speaker broke it
         prev = lines[-1] if lines else None
-        paused = prev and prev["text"].rstrip().endswith((".", "?", "!")) and a - prev["end"] >= PAUSE
+        paused = prev and prev["text"].rstrip().endswith((".", "?", "!", "。", "！", "？", "؟")) and a - prev["end"] >= PAUSE
         if prev and prev["speaker"] == spk and not paused:
             prev["text"] += text
             prev["end"] = b
@@ -209,7 +294,7 @@ def main():
     p = argparse.ArgumentParser(
         prog="transcribe",
         description="Speech-to-text on torrent, with who said what. English by default "
-        "(Whisper large-v3-turbo); any language with -l. "
+        "(Cohere Transcribe 2, Whisper for unsupported languages). Use -l to select a language. "
         "Any audio or video file ffmpeg reads.")
     p.add_argument("file")
     p.add_argument("-l", "--lang", help="any language: 'auto' to detect, or a code such as de, ja, zh")
@@ -218,7 +303,7 @@ def main():
                    "json: the same lines with start and end times and every word's times")
     p.add_argument("--sounds", action="store_true",
                    help="with -f json: also guess non-speech sounds (laughter, music, effects); "
-                   "unreliable and about 3x slower")
+                   "unreliable and slower")
     a = p.parse_args()
 
     work = tempfile.mkdtemp(prefix="transcribe.")
@@ -230,14 +315,13 @@ def main():
         has_audio = ff.returncode == 0
         if not has_audio and "matches no streams" not in ff.stderr:
             sys.exit(ff.stderr)
-        backend = "vulkan" if gpu_free() else "cpu"
         # assign speakers after recognition, so diarization does not gate speech
-        got = whisper(work, backend, log, a.lang or "en") if has_audio else ([], None)
+        got = transcribe(work, log, a.lang or "en") if has_audio else ([], None)
         if got is None:
             sys.exit(open(log).read())
         lines, language = got
         if a.format == "json":
-            found = sounds(work, backend, log) if a.sounds and has_audio else []
+            found = sounds(work, device(), log) if a.sounds and has_audio else []
             if found is None:
                 sys.exit(open(log).read())
             for snd in found:
