@@ -63,7 +63,10 @@ pkgs.testers.runNixOSTest {
       2049
       445
     ];
+    # On first boot the fixture does not exist yet. Production omits
+    # the entire service until its encrypted file is tracked.
     systemd.services.downloads = {
+      unitConfig.ConditionPathExists = "/root/downloads.yaml";
       environment.SPACE_RESERVE = "1048576";
       environment.SSL_CERT_FILE = lib.mkForce "/etc/test-ca.crt";
       serviceConfig.BindReadOnlyPaths = [ "/root/test-ca.crt:/etc/test-ca.crt" ];

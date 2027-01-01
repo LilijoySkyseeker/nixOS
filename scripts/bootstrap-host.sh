@@ -147,6 +147,10 @@ fi
 
 echo "==> re-encrypting secrets/secrets.yaml for the new recipient"
 sops --config "$sops_file" updatekeys -y "$repo_root/secrets/secrets.yaml"
+if [[ "$host" == homelab && -f "$repo_root/secrets/homelab-downloads.yaml" ]]; then
+	echo "==> updating the downloads recipient before reinstalling Homelab"
+	sops --config "$sops_file" updatekeys -y "$repo_root/secrets/homelab-downloads.yaml"
+fi
 
 echo
 echo "This will WIPE and reinstall root@$target as '$host'. This cannot be undone."
@@ -155,7 +159,7 @@ if $yes; then
 else
 	read -r -p "Continue? [y/N] " reply
 	[[ "$reply" =~ ^[Yy]$ ]] || {
-		echo "aborted -- .sops.yaml/secrets.yaml changes above are already committed to disk, revert if unwanted" >&2
+		echo "aborted -- .sops.yaml and secrets/ changes above are already committed to disk, revert if unwanted" >&2
 		exit 1
 	}
 fi

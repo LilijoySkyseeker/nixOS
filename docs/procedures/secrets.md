@@ -12,10 +12,13 @@ No dedicated rotation script or automation exists beyond what's below
 2. Add it to `.sops.yaml`'s `keys:` block as a new named YAML anchor,
    then reference it from the relevant `creation_rules` entry (matched
    by `path_regex: secrets/[^/]+\.(yaml|json|env|ini)$`).
-3. Run `sops updatekeys secrets/secrets.yaml` so the file is
-   re-encrypted for the updated recipient list. This is the only
-   command needed — it doesn't touch the plaintext values, just who
-   can decrypt them.
+3. Run `sops updatekeys` on every file covered by a changed rule.
+   Include `secrets/secrets.yaml` for the shared rule,
+   `secrets/torrent.yaml` for Torrent and, when present,
+   `secrets/homelab-downloads.yaml` for [Homelab downloads](downloads.md).
+   For example, replacing Homelab's host key requires updating both
+   the shared and downloads files. Check both before reinstalling.
+   This updates who can decrypt each file and leaves the values intact.
 
 ### Decrypting with a YubiKey (every host lost)
 
@@ -48,12 +51,12 @@ PIV management key (`ykman piv access change-management-key -a TDES
 ### Removing a recipient (decommissioning a host, revoking access)
 
 Same shape in reverse: remove the key/anchor from `.sops.yaml`, then
-run `sops updatekeys secrets/secrets.yaml` again.
+run `sops updatekeys` on each affected file as above.
 
 > ### Removing a recipient **requires** rotating every value it could read
 >
 > **This repository is public.** Every prior revision of
-> `secrets/secrets.yaml` is permanently downloadable by anyone, with no
+> each encrypted file is permanently downloadable by anyone, with no
 > account and no trace. `updatekeys` re-wraps only the *data key* for
 > the new recipient set — it does not change the encrypted values, and
 > it cannot un-publish anything. So a retired recipient key can still

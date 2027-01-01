@@ -62,19 +62,38 @@ in the checkout.
 Check `sops filestatus secrets/homelab-downloads.yaml` and the six
 `recipient:` entries against the dedicated rule. They cover Homelab,
 the owner's three editing keys and both recovery YubiKeys. Remove the
-temporary profile after success. Commit only the encrypted YAML via the
-normal PR workflow. After merge and normal deployment check
+temporary profile after success. Stage the encrypted file before
+building so that the flake includes it.
+
+```sh
+git add secrets/homelab-downloads.yaml
+nixos-rebuild build --flake .#homelab
+```
+
+Commit the encrypted YAML via the normal PR workflow. After merge and normal deployment check
 `ssh root@homelab 'systemctl is-active downloads-net downloads downloads-serve; tailscale serve status'`.
 
 For rotation use `sops edit secrets/homelab-downloads.yaml` in a trusted
-editor with its temporary files in memory. Replace the profile or the
-digest and commit the encrypted change. A profile change restarts the
+editor with its temporary files in memory. To replace the digest, generate
+a new random password in the password manager. In Bash run the following
+and use the printed hex string, excluding the newline.
+
+```bash
+(read -rsp 'New downloads password: ' password && test "${#password}" -ge 32 &&
+  printf %s "$password" | sha256sum | cut -d' ' -f1)
+```
+
+Replace the profile or digest and commit the encrypted change. A profile change restarts the
 tunnel and worker. A password change restarts only the worker. Verify
-the new login or exit, then revoke the old device at Mullvad.
+all three units with `systemctl is-active downloads-net downloads downloads-serve`
+and test the new login or exit, then revoke the old device at Mullvad.
+If a key leak is suspected, revoke immediately and stop the services
+as below before replacing the credentials.
 Follow [recipient rotation](secrets.md) for changes to host or owner keys.
 The repository is public and historical ciphertext persists.
 
-If migrating, the queue and downloads remain. After verifying the new
+If migrating, the queue and downloads remain. Use fresh credentials
+because backups may keep the old profile and digest. After verifying the new
 credentials, retire the old Mullvad device and remove only the obsolete
 `mullvad.age` and `password.sha256` under
 `/nix/state/var/lib/downloads-config` as root. No legacy secret is imported.

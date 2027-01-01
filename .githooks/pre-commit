@@ -14,8 +14,8 @@ fail=0
 staged_nix=()
 
 while IFS= read -r file; do
-  if [[ "$(basename "$file")" == "secrets.yaml" ]]; then
-    if ! git show ":$file" | grep -q '^sops:'; then
+  if [[ "$file" == secrets/* || "$(basename "$file")" == "secrets.yaml" ]]; then
+    if ! git show ":$file" > "$blob" || ! grep -q '^sops:' "$blob"; then
       echo "BLOCKED: $file looks unencrypted (no 'sops:' metadata block)." >&2
       fail=1
     fi
@@ -54,6 +54,27 @@ while IFS= read -r file; do
 
   if [[ "$file" == *.nix ]]; then staged_nix+=("$file"); fi
 done <<<"$staged_files"
+
+# Compare the staged download envelope with what SOPS would produce
+# for the staged rule, without decrypting anything or needing private keys.
+downloads=secrets/homelab-downloads.yaml
+if grep -Fxq -e .sops.yaml -e "$downloads" <<<"$staged_files" && git cat-file -e ":$downloads" 2>/dev/null; then
+  git show ":$downloads" > "$blob"
+  for field in homelab_downloads_wireguard homelab_downloads_password_sha256; do
+    if ! grep -Eq "^${field}: ENC\\[" "$blob"; then
+      echo "BLOCKED: $downloads needs encrypted $field." >&2
+      exit 1
+    fi
+  done
+  recipients() { awk '/^[[:space:]]*(- )?recipient: / {print $NF}' | sort; }
+  actual=$(recipients < "$blob")
+  git show :.sops.yaml > "$blob"
+  expected=$(echo 'probe: test' | sops --config "$blob" encrypt --filename-override "$downloads" --input-type yaml --output-type yaml | recipients)
+  if [[ -z "$expected" || "$actual" != "$expected" ]]; then
+    echo "BLOCKED: $downloads recipients differ from .sops.yaml. Check the rule and run sops updatekeys." >&2
+    exit 1
+  fi
+fi
 
 if [[ "${#staged_nix[@]}" -gt 0 ]]; then
   for tool in nixfmt statix deadnix; do

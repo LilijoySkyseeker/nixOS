@@ -83,7 +83,7 @@ in
       systemd.services.downloads-net = {
         description = "Isolated Mullvad WireGuard interface for downloads";
         unitConfig = {
-          ConditionPathExists = enabled;
+          AssertPathExists = enabled;
           RequiresMountsFor = [ "/storage-bulk" ];
           AssertPathIsMountPoint = "/storage-bulk";
         };
@@ -117,7 +117,7 @@ in
         after = [ "downloads-net.service" ] ++ listeners;
         partOf = [ "downloads-net.service" ];
         unitConfig = {
-          ConditionPathExists = enabled;
+          AssertPathExists = enabled;
           RequiresMountsFor = [ "/storage-bulk" ];
         };
         serviceConfig = {
