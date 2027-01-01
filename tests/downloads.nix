@@ -1,6 +1,7 @@
 {
   pkgs,
   downloadsModule,
+  sopsModule,
   smbShare,
 }:
 let
@@ -20,7 +21,21 @@ pkgs.testers.runNixOSTest {
     ];
   };
   nodes.home = { lib, ... }: {
-    imports = [ downloadsModule ];
+    imports = [
+      downloadsModule
+      sopsModule
+    ];
+    # Only this VM creates its encrypted fixture at runtime. Exercise
+    # real sops-nix installation, reinstallation on boot and rotation.
+    sops = {
+      age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+      gnupg.sshKeyPaths = [ ];
+      useSystemdActivation = true;
+      validateSopsFiles = false;
+      secrets.homelab_downloads_wireguard.sopsFile = lib.mkForce "/root/downloads.yaml";
+      secrets.homelab_downloads_password_sha256.sopsFile = lib.mkForce "/root/downloads.yaml";
+    };
+    systemd.services.sops-install-secrets.unitConfig.ConditionPathExists = "/root/downloads.yaml";
     users.groups.multimedia.gid = 999;
     users.groups.agent = { };
     users.users.agent = {
@@ -48,14 +63,16 @@ pkgs.testers.runNixOSTest {
       2049
       445
     ];
+    # On first boot the fixture does not exist yet. Production omits
+    # the entire service until its encrypted file is tracked.
     systemd.services.downloads = {
+      unitConfig.ConditionPathExists = "/root/downloads.yaml";
       environment.SPACE_RESERVE = "1048576";
       environment.SSL_CERT_FILE = lib.mkForce "/etc/test-ca.crt";
-      serviceConfig.BindReadOnlyPaths = [ "/var/lib/downloads-config/test-ca.crt:/etc/test-ca.crt" ];
+      serviceConfig.BindReadOnlyPaths = [ "/root/test-ca.crt:/etc/test-ca.crt" ];
     };
     services.openssh.enable = true;
     systemd.tmpfiles.rules = [
-      "d /var/lib/downloads-config 0700 root root -"
       "A /storage-bulk - - - - group:multimedia:rwx"
     ];
     boot.supportedFilesystems = [ "zfs" ];
@@ -101,6 +118,8 @@ pkgs.testers.runNixOSTest {
       lib.mkForce "${pkgs.coreutils}/bin/sleep infinity";
     environment.systemPackages = [
       pkgs.iproute2
+      pkgs.sops
+      pkgs.ssh-to-age
     ];
   };
   nodes.peer = {

@@ -26,7 +26,7 @@ shape; the vps README has the gotchas for a specific real deploy
    **outside the repo checkout, even gitignored** — never stage key
    material inside a tracked worktree — converting with `ssh-to-age`,
    enrolling as a new named anchor in `.sops.yaml`'s `keys:` block, and
-   re-encrypting via `sops updatekeys secrets/secrets.yaml`, so the new
+   running [sops updatekeys on each affected file](secrets.md), so the new
    host can actually decrypt secrets on first boot. If this step is
    skipped, sops can't decrypt anything on the fresh install —
    including whatever secret is needed to reach the box at all.
