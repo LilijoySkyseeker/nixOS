@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102e35">
+<title>Downloads · Homelab</title>
+<link rel="icon" href="/icon.svg">
+<link rel="manifest" crossorigin="use-credentials" href="/app.webmanifest">
+<link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><img src="/icon.svg" width="40" height="40" alt=""> Homelab</div>
+  <span id="vpn" title="Mullvad exit check every 45 seconds. Transfers can only use the WireGuard tunnel.">Connecting…</span><button id="settings" type="button">Limits</button>
+</div></header>
+<main class="wrap">
+  <div class="row"><h1>Downloads</h1><span id="space"></span></div>
+  <p class="location">storage-bulk <span>/</span> Downloads</p>
+  <form id="add">
+    <div class="row input">
+      <label class="sr" for="source">Direct link or magnet</label>
+      <textarea id="source" rows="1" maxlength="16384" spellcheck="false" autocapitalize="off" inputmode="url" enterkeyhint="send"
+        autocomplete="off" placeholder="Paste a link or magnet">{{draft}}</textarea>
+      <button type="button" id="paste">Paste</button>
+      <button type="button" id="browse">.torrent</button>
+      <input type="file" id="torrent" accept=".torrent,application/x-bittorrent" hidden>
+      <button class="primary" id="submit">Queue</button>
+    </div>
+    <div class="row" id="picked" hidden><strong></strong><button type="button">Remove</button></div>
+    <details>
+      <summary>Transfer options</summary>
+      <label><input type="checkbox" id="pick"> Choose files before downloading a multi-file torrent</label>
+      <label for="hash">Expected SHA-256 for a direct download</label>
+      <input id="hash" type="text" maxlength="64" placeholder="Optional checksum" spellcheck="false">
+      <p>Direct links must work without your browser cookies. Torrents may upload while downloading.</p>
+    </details>
+  </form>
+  <p id="notice" role="status" hidden></p>
+  <section aria-label="Queue">
+    <nav aria-label="Filter queue">
+      <button data-filter="all" aria-pressed="true">All</button>
+      <button data-filter="active">Active</button>
+      <button data-filter="ready">Ready</button>
+      <button data-filter="attention">Needs attention</button>
+    </nav>
+    <p id="empty">Loading queue…</p>
+    <div id="jobs"></div>
+  </section>
+</main>
+<template id="card">
+  <article>
+    <div class="row title"><h2></h2><strong class="state"></strong></div>
+    <p class="origin"></p>
+    <progress aria-label="Download progress" max="1"></progress>
+    <div class="row stats"><span class="size"></span><span class="rate"></span></div>
+    <p class="extra"></p>
+    <p class="message"></p>
+    <div class="actions"></div>
+  </article>
+</template>
+<dialog id="confirm">
+  <form method="dialog">
+    <h2></h2><p></p>
+    <div class="actions"><button value="no" autofocus>Go back</button><button value="yes" class="primary"></button></div>
+  </form>
+</dialog>
+<dialog id="limits">
+  <form id="limit-form">
+    <h2>Transfer limits</h2>
+    <label>Simultaneous downloads<input type="number" name="slots" min="1" max="8" required></label>
+    <label>Download per job · KiB/s (0 for unlimited)<input type="number" name="download" min="0" max="1048576" required></label>
+    <label>Total upload · KiB/s<input type="number" name="upload" min="1" max="1048576" required></label>
+    <p>Homelab reserves 20 GiB of free space and caps downloader-owned data at 1 TiB.</p>
+    <h3>New seeding sessions</h3>
+    <p>Stop when either limit is reached. The files stay in Downloads.</p>
+    <label>Upload ratio<input type="number" name="ratio" min="0.1" max="100" step="0.1" required></label>
+    <label>Hours<input type="number" name="hours" min="1" max="8760" required></label>
+    <div class="actions"><button type="button" data-close>Cancel</button><button class="primary">Save limits</button></div>
+  </form>
+</dialog>
+<dialog id="files">
+  <h2>Files</h2><p id="folder"></p>
+  <div id="choices"></div>
+  <div id="items"></div>
+  <div class="actions"><button data-close>Close</button><button id="select" class="primary">Download selected</button></div>
+</dialog>
+</body>
+</html>
