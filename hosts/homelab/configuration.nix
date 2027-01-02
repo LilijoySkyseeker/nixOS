@@ -204,7 +204,7 @@
     };
     restic = {
       enable = true;
-      wrapperCommand = "restic-backblazeWeekly";
+      wrapperCommand = "/run/current-system/sw/bin/restic-backblazeWeekly";
       # must match backupPrepareCommand's RuntimeDirectory above
       mountPrefix = "/run/restic-backups-backblazeWeekly";
       triggerUnit = "restic-backups-backblazeWeekly.service";
