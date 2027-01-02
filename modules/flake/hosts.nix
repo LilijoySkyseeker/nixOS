@@ -61,6 +61,7 @@ in
         nixosModules.tower-ssh-torrent
         towerDesktop
         nixosModules."radio-planner"
+        nixosModules.works
         nixosModules."book-catalog"
         {
           home-manager.users.lilijoy =
