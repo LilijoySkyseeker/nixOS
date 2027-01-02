@@ -90,6 +90,18 @@ in
         dockerPublishGuardModule = config.flake.modules.nixos."docker-publish-guard";
       };
 
+      works-boot = import ../../tests/works-boot.nix {
+        pkgs = config.flake.pkgsUnstable;
+        nixpkgs = inputs.nixpkgs-unstable;
+        agentUserModule = config.flake.modules.nixos.agent-user;
+        worksModule = config.flake.modules.nixos.works;
+      };
+
+      works = import ../../tests/works.nix {
+        pkgs = config.flake.pkgsUnstable;
+        worksModule = config.flake.modules.nixos.works;
+      };
+
       tower-ssh = testTowerSsh config.flake.pkgsUnstable;
       tower-ssh-homelab = testTowerSsh config.flake.pkgsHomelab;
 

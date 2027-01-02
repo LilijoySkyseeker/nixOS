@@ -17,6 +17,8 @@
     operation = "boot";
   };
 
+  myWorks.enable = true;
+
   environment.systemPackages = [ pkgs-unstable.orca-slicer ];
 
   powerManagement.cpuFreqGovernor = "performance";

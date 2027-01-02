@@ -5,6 +5,9 @@ and services. Ordinary agents have root in their guests. Use `agent-task`
 alone for a simple job. A physical host change still goes through the
 fleet repository.
 
+For a stateless service that should keep running with its authors offline,
+see [The Works on Torrent](works.md).
+
 ## First boot
 
 Run as `agent` on Torrent, the ThinkPad or Homelab. Prefer Torrent for
